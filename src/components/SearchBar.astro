@@ -1,0 +1,21 @@
+---
+interface Props {
+  id?: string;
+}
+
+const { id = 'explore-search' } = Astro.props;
+---
+
+<div class="w-full">
+  <label class="text-sm font-semibold text-ink-900" for={id}>Search</label>
+  <div class="mt-2">
+    <input
+      class="field-input h-11"
+      id={id}
+      name="search"
+      type="search"
+      autocomplete="off"
+      placeholder="Search prompts, rules, skills, collections..."
+    />
+  </div>
+</div>

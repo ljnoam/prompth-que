@@ -1,0 +1,32 @@
+---
+import SectionHeader from '@components/SectionHeader.astro';
+import TaxonomyCard from '@components/TaxonomyCard.astro';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { getAllTools, getExploreItemsForTool } from '@lib/content';
+
+const tools = getAllTools();
+---
+
+<BaseLayout title="Tools | AI Reuse Library" description="Navigate reusable AI assets by tool.">
+  <section class="mx-auto max-w-6xl px-5 py-12">
+    <SectionHeader
+      eyebrow="Structured navigation"
+      title="Tools"
+      description="Browse reusable assets by the AI, delivery, and engineering tools they support."
+      countLabel={`${tools.length} tools`}
+    />
+
+    <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {
+        tools.map((tool) => (
+          <TaxonomyCard
+            title={tool.label}
+            summary={`Content connected to ${tool.label} workflows.`}
+            href={`/tools/${tool.id}/`}
+            countLabel={`${getExploreItemsForTool(tool.id).length} linked items`}
+          />
+        ))
+      }
+    </div>
+  </section>
+</BaseLayout>

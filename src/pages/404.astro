@@ -1,0 +1,25 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Page not found | AI Reuse Library" description="The requested catalog page could not be found.">
+  <section class="mx-auto max-w-3xl px-5 py-20 text-center">
+    <p class="text-sm font-semibold uppercase tracking-wide text-pine-700">404</p>
+    <h1 class="mt-3 text-4xl font-semibold text-ink-900">Page not found</h1>
+    <p class="mt-4 text-base leading-7 text-ink-700">
+      The requested item or catalog page does not exist. It may have been renamed, removed, or not added to the
+      content library yet.
+    </p>
+    <div class="mt-8 flex flex-wrap justify-center gap-3">
+      <a class="rounded-md bg-pine-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-pine-600" href="/explore/">
+        Explore catalog
+      </a>
+      <a
+        class="rounded-md border border-ink-100 bg-white px-4 py-2.5 text-sm font-semibold text-ink-700 transition hover:border-steel-100"
+        href="/contribute/"
+      >
+        Open contribution guide
+      </a>
+    </div>
+  </section>
+</BaseLayout>

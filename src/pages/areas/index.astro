@@ -1,0 +1,32 @@
+---
+import SectionHeader from '@components/SectionHeader.astro';
+import TaxonomyCard from '@components/TaxonomyCard.astro';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { getAllBusinessAreas, getExploreItemsForBusinessArea } from '@lib/content';
+
+const areas = getAllBusinessAreas();
+---
+
+<BaseLayout title="Business Areas | AI Reuse Library" description="Navigate reusable AI assets by business area.">
+  <section class="mx-auto max-w-6xl px-5 py-12">
+    <SectionHeader
+      eyebrow="Structured navigation"
+      title="Business Areas"
+      description="Navigate by business context instead of starting from a keyword search."
+      countLabel={`${areas.length} areas`}
+    />
+
+    <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {
+        areas.map((area) => (
+          <TaxonomyCard
+            title={area.label}
+            summary={`Reusable AI assets connected to ${area.label}.`}
+            href={`/areas/${area.id}/`}
+            countLabel={`${getExploreItemsForBusinessArea(area.id).length} linked items`}
+          />
+        ))
+      }
+    </div>
+  </section>
+</BaseLayout>

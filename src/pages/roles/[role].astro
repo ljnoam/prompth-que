@@ -1,0 +1,66 @@
+---
+import Badge from '@components/Badge.astro';
+import CollectionCard from '@components/CollectionCard.astro';
+import GroupedItems from '@components/GroupedItems.astro';
+import SectionHeader from '@components/SectionHeader.astro';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { getAllRoles, getCollectionsForRole, getExploreItemsForRole, getRoleById } from '@lib/content';
+
+export function getStaticPaths() {
+  return getAllRoles().map((role) => ({ params: { role: role.id } }));
+}
+
+const { role: roleId } = Astro.params;
+const role = roleId ? getRoleById(roleId) : undefined;
+
+if (!role) {
+  throw new Error(`Unknown role: ${roleId}`);
+}
+
+const linkedItems = getExploreItemsForRole(role.id);
+const collections = getCollectionsForRole(role.id);
+const prompts = linkedItems.filter((item) => item.type === 'prompt');
+const rules = linkedItems.filter((item) => item.type === 'rule');
+const skills = linkedItems.filter((item) => item.type === 'skill');
+---
+
+<BaseLayout title={`${role.title} | AI Reuse Library`} description={role.summary}>
+  <section class="mx-auto max-w-6xl px-5 py-12">
+    <SectionHeader
+      eyebrow="Role"
+      title={role.title}
+      description={role.summary}
+      countLabel={`${linkedItems.length} linked items`}
+    />
+
+    <section class="surface mt-8 rounded-lg p-5">
+      <h2 class="text-lg font-semibold text-ink-900">Associated tools</h2>
+      <div class="mt-3 flex flex-wrap gap-2">
+        {role.relatedTools.map((tool) => <Badge label={tool} />)}
+      </div>
+    </section>
+
+    <section class="mt-10">
+      <div class="mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h2 class="text-xl font-semibold text-ink-900">Recommended collections</h2>
+          <p class="mt-1 text-sm leading-6 text-ink-700">Curated paths that match this role.</p>
+        </div>
+        <p class="text-sm font-semibold text-ink-700">{collections.length} collections</p>
+      </div>
+      <div class="grid gap-4 sm:grid-cols-2">
+        {collections.map((collection) => <CollectionCard collection={collection} />)}
+      </div>
+    </section>
+
+    <section class="mt-10">
+      <GroupedItems
+        groups={[
+          { title: 'Prompts', items: prompts },
+          { title: 'Rules', items: rules },
+          { title: 'Skills', items: skills }
+        ]}
+      />
+    </section>
+  </section>
+</BaseLayout>

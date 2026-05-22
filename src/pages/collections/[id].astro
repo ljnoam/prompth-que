@@ -1,0 +1,63 @@
+---
+import Badge from '@components/Badge.astro';
+import SectionHeader from '@components/SectionHeader.astro';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { getCollectionById, getCollectionItems, getCollections } from '@lib/content';
+
+export function getStaticPaths() {
+  return getCollections().map((collection) => ({ params: { id: collection.id } }));
+}
+
+const { id } = Astro.params;
+const collection = id ? getCollectionById(id) : undefined;
+
+if (!collection) {
+  throw new Error(`Unknown collection: ${id}`);
+}
+
+const items = getCollectionItems(collection.id);
+---
+
+<BaseLayout title={`${collection.title} | AI Reuse Library`} description={collection.summary}>
+  <section class="mx-auto max-w-5xl px-5 py-12">
+    <SectionHeader
+      eyebrow="Collection"
+      title={collection.title}
+      description={collection.summary}
+      countLabel={`${items.length} items`}
+    />
+
+    <div class="mt-6 flex flex-wrap gap-2">
+      <Badge label={collection.maturity} tone="maturity" />
+      {collection.roles.map((role) => <Badge label={role} />)}
+      {collection.tools.map((tool) => <Badge label={tool} />)}
+    </div>
+
+    <section class="mt-10">
+      <h2 class="text-xl font-semibold text-ink-900">Included items</h2>
+      <ol class="mt-5 space-y-4">
+        {
+          items.map((item, index) => (
+            <li class="catalog-card p-5">
+              <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <p class="text-sm font-semibold text-pine-700">Step {index + 1}</p>
+                  <h3 class="mt-1 text-lg font-semibold text-ink-900">
+                    <a class="transition hover:text-pine-700" href={`/items/${item.id}/`}>
+                      {item.title}
+                    </a>
+                  </h3>
+                  <p class="mt-2 text-sm leading-6 text-ink-700">{item.summary}</p>
+                </div>
+                <div class="flex shrink-0 flex-wrap gap-2">
+                  <Badge label={item.type} variant={item.type} />
+                  <Badge label={item.maturity} tone="maturity" />
+                </div>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </section>
+  </section>
+</BaseLayout>

@@ -1,0 +1,58 @@
+image: node:22
+
+stages:
+  - install
+  - validate
+  - build
+  - deploy
+
+default:
+  cache:
+    key:
+      files:
+        - package-lock.json
+    paths:
+      - .npm/
+    policy: pull-push
+
+install:
+  stage: install
+  script:
+    - npm ci --cache .npm --prefer-offline
+  artifacts:
+    expire_in: 1 hour
+    paths:
+      - node_modules/
+
+validate:
+  stage: validate
+  needs:
+    - install
+  script:
+    - npm run lint
+    - npm run validate:content
+
+build:
+  stage: build
+  needs:
+    - install
+    - validate
+  script:
+    - npm run build
+  artifacts:
+    expire_in: 1 week
+    paths:
+      - dist/
+
+pages:
+  stage: deploy
+  needs:
+    - build
+  script:
+    - rm -rf public
+    - cp -r dist public
+  artifacts:
+    paths:
+      - public
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH

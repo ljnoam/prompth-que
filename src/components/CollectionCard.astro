@@ -1,0 +1,28 @@
+---
+import type { CatalogCollection } from '../types/content';
+import Badge from './Badge.astro';
+
+interface Props {
+  collection: CatalogCollection;
+  itemCount?: number;
+}
+
+const { collection, itemCount = collection.items.length } = Astro.props;
+---
+
+<article class="catalog-card p-5">
+  <div class="flex flex-wrap gap-2">
+    <Badge label="Collection" variant="collection" />
+    <Badge label={collection.maturity} tone="maturity" />
+  </div>
+  <h2 class="mt-4 text-lg font-semibold text-ink-900">
+    <a class="transition hover:text-pine-700" href={`/collections/${collection.id}/`}>{collection.title}</a>
+  </h2>
+  <p class="mt-2 text-sm leading-6 text-ink-700">{collection.summary}</p>
+  <div class="mt-4 flex flex-wrap gap-2">
+    {collection.roles.map((role) => <Badge label={role} />)}
+  </div>
+  <p class="mt-4 text-sm font-semibold text-ink-700">
+    {itemCount} {itemCount === 1 ? 'item' : 'items'}
+  </p>
+</article>

@@ -1,0 +1,46 @@
+---
+import GroupedItems from '@components/GroupedItems.astro';
+import SectionHeader from '@components/SectionHeader.astro';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { getAllBusinessAreas, getAllRoles, getExploreItemsForBusinessArea } from '@lib/content';
+
+export function getStaticPaths() {
+  return getAllBusinessAreas().map((area) => ({ params: { businessArea: area.id } }));
+}
+
+const { businessArea } = Astro.params;
+const area = getAllBusinessAreas().find((entry) => entry.id === businessArea);
+
+if (!area) {
+  throw new Error(`Unknown business area: ${businessArea}`);
+}
+
+const items = getExploreItemsForBusinessArea(area.id);
+const roles = getAllRoles();
+const roleGroups = roles.map((role) => ({
+  title: role.title,
+  description: role.summary,
+  items: items.filter((item) => item.roleIds.includes(role.id))
+}));
+const uncategorizedItems = items.filter((item) => !roles.some((role) => item.roleIds.includes(role.id)));
+---
+
+<BaseLayout title={`${area.label} | AI Reuse Library`} description={`Reusable AI assets for ${area.label}.`}>
+  <section class="mx-auto max-w-6xl px-5 py-12">
+    <SectionHeader
+      eyebrow="Business area"
+      title={area.label}
+      description={`Content linked to ${area.label}, grouped by role so users can enter through their working context.`}
+      countLabel={`${items.length} linked items`}
+    />
+
+    <div class="mt-10">
+      <GroupedItems
+        groups={[
+          ...roleGroups,
+          { title: 'Other content', items: uncategorizedItems }
+        ]}
+      />
+    </div>
+  </section>
+</BaseLayout>

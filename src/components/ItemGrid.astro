@@ -1,0 +1,29 @@
+---
+import type { ExploreItem } from '../types/content';
+import EmptyState from './EmptyState.astro';
+import ItemCard from './ItemCard.astro';
+
+interface Props {
+  items: ExploreItem[];
+  emptyTitle?: string;
+  emptyMessage?: string;
+}
+
+const {
+  items,
+  emptyTitle = 'No content available',
+  emptyMessage = 'No matching catalog entries are available for this section yet.'
+} = Astro.props;
+---
+
+{
+  items.length > 0 ? (
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      {items.map((item) => (
+        <ItemCard item={item} />
+      ))}
+    </div>
+  ) : (
+    <EmptyState title={emptyTitle} message={emptyMessage} />
+  )
+}

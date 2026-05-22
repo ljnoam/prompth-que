@@ -1,0 +1,37 @@
+---
+import { mainNavigation } from '@lib/navigation';
+
+const currentPath = Astro.url.pathname;
+---
+
+<header class="sticky top-0 z-40 border-b border-ink-100 bg-[#fbfcfb] shadow-sm dark:border-white/10 dark:bg-[#111713]">
+  <div class="mx-auto flex max-w-6xl flex-col gap-4 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
+    <a href="/" class="flex items-center gap-3 text-lg font-semibold text-ink-900">
+      <span class="flex h-9 w-9 items-center justify-center rounded-md bg-pine-700 text-sm font-bold text-white">AI</span>
+      <span>Reuse Library</span>
+    </a>
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <nav aria-label="Primary navigation">
+        <ul class="flex flex-wrap gap-1 text-sm font-medium text-ink-700">
+        {
+          mainNavigation.map((item) => (
+            <li>
+              <a
+                class:list={[
+                  'inline-flex rounded-md px-3 py-2 text-ink-700 transition hover:bg-pine-50 hover:text-pine-700 dark:text-ink-100 dark:hover:bg-white/10 dark:hover:text-white',
+                  currentPath === item.href || currentPath.startsWith(item.href)
+                    ? 'bg-pine-50 !text-pine-700 dark:bg-white/10 dark:!text-white'
+                    : ''
+                ]}
+                href={item.href}
+              >
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+        </ul>
+      </nav>
+    </div>
+  </div>
+</header>

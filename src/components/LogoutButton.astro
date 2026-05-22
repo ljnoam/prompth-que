@@ -1,0 +1,26 @@
+---
+interface Props {
+  label?: string;
+}
+
+const { label = 'Logout' } = Astro.props;
+---
+
+<button
+  class="btn-secondary px-3 py-2"
+  data-gitlab-logout
+  type="button"
+>
+  {label}
+</button>
+
+<script>
+  import { logout } from '../lib/gitlabAuth';
+
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-gitlab-logout]')) {
+    button.addEventListener('click', () => {
+      logout();
+      window.dispatchEvent(new CustomEvent('gitlab-auth-changed'));
+    });
+  }
+</script>

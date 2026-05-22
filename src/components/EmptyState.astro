@@ -1,0 +1,13 @@
+---
+interface Props {
+  title: string;
+  message: string;
+}
+
+const { title, message } = Astro.props;
+---
+
+<div class="surface rounded-lg border-dashed px-6 py-12 text-center" id="empty-state" hidden>
+  <h2 class="text-lg font-semibold text-ink-900">{title}</h2>
+  <p class="mx-auto mt-2 max-w-xl text-sm leading-6 text-ink-700">{message}</p>
+</div>

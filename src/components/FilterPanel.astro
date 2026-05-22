@@ -1,0 +1,109 @@
+---
+import type { AssetMaturity, ExploreItemType, TaxonomyEntry } from '../types/content';
+
+interface Option {
+  id: string;
+  label: string;
+  count?: number;
+}
+
+interface Props {
+  types: ExploreItemType[];
+  roles: Option[];
+  tools: TaxonomyEntry[];
+  businessAreas: TaxonomyEntry[];
+  domains: TaxonomyEntry[];
+  tags: TaxonomyEntry[];
+  maturities: AssetMaturity[];
+}
+
+const { types, roles, tools, businessAreas, domains, tags, maturities } = Astro.props;
+
+const typeLabels: Record<ExploreItemType, string> = {
+  prompt: 'Prompt',
+  rule: 'Rule',
+  skill: 'Skill',
+  collection: 'Collection'
+};
+
+const maturityLabels: Record<AssetMaturity, string> = {
+  draft: 'Draft',
+  reviewed: 'Reviewed',
+  validated: 'Validated',
+  deprecated: 'Deprecated'
+};
+
+const selectClass =
+  'field-input h-10 py-0';
+---
+
+<aside class="surface rounded-lg p-5 lg:sticky lg:top-24 lg:self-start">
+  <div class="flex items-center justify-between gap-4">
+    <h2 class="text-base font-semibold text-ink-900">Filters</h2>
+    <button
+      class="btn-secondary px-3 py-2"
+      id="reset-filters"
+      type="button"
+    >
+      Reset filters
+    </button>
+  </div>
+
+  <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+    <label class="text-sm font-semibold text-ink-900">
+      Type
+      <select class={selectClass} data-filter="type">
+        <option value="">All types</option>
+        {types.map((type) => <option value={type}>{typeLabels[type]}</option>)}
+      </select>
+    </label>
+
+    <label class="text-sm font-semibold text-ink-900">
+      Role
+      <select class={selectClass} data-filter="role">
+        <option value="">All roles</option>
+        {roles.map((role) => <option value={role.id}>{role.label}</option>)}
+      </select>
+    </label>
+
+    <label class="text-sm font-semibold text-ink-900">
+      Tool
+      <select class={selectClass} data-filter="tool">
+        <option value="">All tools</option>
+        {tools.map((tool) => <option value={tool.id}>{tool.label} ({tool.count})</option>)}
+      </select>
+    </label>
+
+    <label class="text-sm font-semibold text-ink-900">
+      Business area
+      <select class={selectClass} data-filter="businessArea">
+        <option value="">All business areas</option>
+        {businessAreas.map((area) => <option value={area.id}>{area.label} ({area.count})</option>)}
+      </select>
+    </label>
+
+    <label class="text-sm font-semibold text-ink-900">
+      Domain
+      <select class={selectClass} data-filter="domain">
+        <option value="">All domains</option>
+        {domains.map((domain) => <option value={domain.id}>{domain.label} ({domain.count})</option>)}
+      </select>
+    </label>
+
+    <label class="text-sm font-semibold text-ink-900">
+      Tag
+      <select class={selectClass} data-filter="tag">
+        <option value="">All tags</option>
+        {tags.map((tag) => <option value={tag.id}>{tag.label} ({tag.count})</option>)}
+      </select>
+    </label>
+
+    <label class="text-sm font-semibold text-ink-900">
+      Maturity
+      <select class={selectClass} data-filter="maturity">
+        <option value="">All maturity levels</option>
+        {maturities.map((maturity) => <option value={maturity}>{maturityLabels[maturity]}</option>)}
+      </select>
+    </label>
+  </div>
+</aside>

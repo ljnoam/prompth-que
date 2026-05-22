@@ -1,0 +1,27 @@
+---
+import CollectionCard from '@components/CollectionCard.astro';
+import SectionHeader from '@components/SectionHeader.astro';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { getCollectionItems, getCollections } from '@lib/content';
+
+const collections = getCollections();
+---
+
+<BaseLayout title="Collections | AI Reuse Library" description="Browse curated collections of reusable AI assets.">
+  <section class="mx-auto max-w-6xl px-5 py-12">
+    <SectionHeader
+      eyebrow="Curated paths"
+      title="Collections"
+      description="Use collections when you want a guided path through related prompts, rules, and skills."
+      countLabel={`${collections.length} collections`}
+    />
+
+    <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {
+        collections.map((collection) => (
+          <CollectionCard collection={collection} itemCount={getCollectionItems(collection.id).length} />
+        ))
+      }
+    </div>
+  </section>
+</BaseLayout>

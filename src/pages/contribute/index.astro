@@ -1,0 +1,611 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import GitLabAuthStatus from '@components/GitLabAuthStatus.astro';
+const today = new Date().toISOString().slice(0, 10);
+---
+
+<BaseLayout title="Contribute | AI Reuse Library" description="Prepare a reusable AI asset contribution.">
+  <section class="border-b border-white/10 bg-white/[0.03]">
+    <div class="mx-auto max-w-6xl px-5 py-10">
+      <p class="text-sm font-semibold uppercase tracking-wide text-pine-700">Contribution builder</p>
+      <h1 class="mt-2 text-3xl font-semibold text-ink-900">Contribute</h1>
+      <p class="mt-3 max-w-3xl text-base leading-7 text-ink-700">
+        Create a local Markdown file for a new prompt, rule, skill, role, or collection. GitLab integration is not
+        connected in this step.
+      </p>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-6xl px-5 pt-8">
+    <GitLabAuthStatus />
+  </section>
+
+  <section class="mx-auto grid max-w-6xl gap-8 px-5 py-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
+    <form class="space-y-8" id="contribution-form" novalidate>
+      <section class="surface rounded-lg p-5">
+        <div class="flex items-start gap-4">
+          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-pine-700 text-sm font-semibold text-white">1</span>
+          <div class="w-full">
+            <h2 class="text-lg font-semibold text-ink-900">Type</h2>
+            <p class="mt-1 text-sm leading-6 text-ink-700">Choose the content model to generate.</p>
+            <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              {
+                ['prompt', 'rule', 'skill', 'role', 'collection'].map((type) => (
+                  <label class="rounded-md border border-ink-100 bg-ink-50 px-3 py-2 text-sm font-semibold text-ink-800 transition hover:border-pine-100 dark:border-white/10 dark:bg-white/5">
+                    <input class="mr-2 accent-pine-700" name="contentType" type="radio" value={type} checked={type === 'prompt'} />
+                    {type}
+                  </label>
+                ))
+              }
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="surface rounded-lg p-5">
+        <div class="flex items-start gap-4">
+          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-pine-700 text-sm font-semibold text-white">2</span>
+          <div class="w-full">
+            <h2 class="text-lg font-semibold text-ink-900">Metadata</h2>
+            <p class="mt-1 text-sm leading-6 text-ink-700">Required fields follow the same Zod schemas as content validation.</p>
+
+            <div class="mt-5 grid gap-4 md:grid-cols-2">
+              <label class="text-sm font-semibold text-ink-900">
+                Title
+                <input class="field-input" data-field="title" required type="text" placeholder="Review API requirement quality" />
+              </label>
+              <label class="text-sm font-semibold text-ink-900">
+                ID
+                <input class="field-input" data-field="id" required type="text" placeholder="review-api-requirement-quality" />
+              </label>
+              <label class="md:col-span-2 text-sm font-semibold text-ink-900">
+                Summary
+                <textarea class="field-input min-h-24" data-field="summary" required placeholder="Short description of the contribution."></textarea>
+              </label>
+            </div>
+
+            <div class="mt-5 grid gap-4 md:grid-cols-2" data-section="asset collection">
+              <label class="text-sm font-semibold text-ink-900">
+                Roles
+                <input class="field-input" data-array-field="roles" type="text" placeholder="product-owner, software-engineer" />
+              </label>
+              <label class="text-sm font-semibold text-ink-900">
+                Tools
+                <input class="field-input" data-array-field="tools" type="text" placeholder="Codex, GitLab" />
+              </label>
+              <label class="text-sm font-semibold text-ink-900">
+                Domains
+                <input class="field-input" data-array-field="domains" type="text" placeholder="software-engineering" />
+              </label>
+              <label class="text-sm font-semibold text-ink-900">
+                Business areas
+                <input class="field-input" data-array-field="businessAreas" type="text" placeholder="platform-engineering" />
+              </label>
+            </div>
+
+            <div class="mt-5 grid gap-4 md:grid-cols-2" data-section="asset role collection">
+              <label class="text-sm font-semibold text-ink-900">
+                Tags
+                <input class="field-input" data-array-field="tags" type="text" placeholder="review, requirements, quality" />
+              </label>
+            </div>
+
+            <div class="mt-5 grid gap-4 md:grid-cols-2" data-section="asset">
+              <label class="text-sm font-semibold text-ink-900">
+                Author
+                <input class="field-input" data-field="author" type="text" placeholder="team-name" />
+              </label>
+              <label class="text-sm font-semibold text-ink-900">
+                Visibility
+                <select class="field-input" data-field="visibility">
+                  <option value="internal">internal</option>
+                  <option value="restricted">restricted</option>
+                </select>
+              </label>
+              <label class="text-sm font-semibold text-ink-900">
+                Version
+                <input class="field-input" data-field="version" type="text" value="1.0.0" />
+              </label>
+              <label class="text-sm font-semibold text-ink-900">
+                Maturity
+                <select class="field-input" data-field="maturity">
+                  <option value="draft">draft</option>
+                  <option value="reviewed">reviewed</option>
+                  <option value="validated">validated</option>
+                  <option value="deprecated">deprecated</option>
+                </select>
+              </label>
+              <label class="text-sm font-semibold text-ink-900">
+                Created at
+                <input class="field-input" data-date-field="createdAt" type="date" value={today} />
+              </label>
+              <label class="text-sm font-semibold text-ink-900">
+                Updated at
+                <input class="field-input" data-date-field="updatedAt" type="date" value={today} />
+              </label>
+              <label class="md:col-span-2 text-sm font-semibold text-ink-900">
+                Related items
+                <input class="field-input" data-array-field="relatedItems" type="text" placeholder="existing-related-id, another-id" />
+              </label>
+            </div>
+
+            <div class="mt-5 grid gap-4 md:grid-cols-2" data-section="role">
+              <label class="text-sm font-semibold text-ink-900">
+                Related tools
+                <input class="field-input" data-array-field="relatedTools" type="text" placeholder="Codex, GitLab" />
+              </label>
+              <label class="text-sm font-semibold text-ink-900">
+                Related business areas
+                <input class="field-input" data-array-field="relatedBusinessAreas" type="text" placeholder="platform-engineering" />
+              </label>
+            </div>
+
+            <div class="mt-5 grid gap-4 md:grid-cols-2" data-section="collection">
+              <label class="text-sm font-semibold text-ink-900">
+                Maturity
+                <select class="field-input" data-collection-field="maturity">
+                  <option value="draft">draft</option>
+                  <option value="reviewed">reviewed</option>
+                  <option value="validated">validated</option>
+                  <option value="deprecated">deprecated</option>
+                </select>
+              </label>
+              <label class="text-sm font-semibold text-ink-900">
+                Items
+                <input class="field-input" data-array-field="items" type="text" placeholder="prompt-id, rule-id, skill-id" />
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="surface rounded-lg p-5">
+        <div class="flex items-start gap-4">
+          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-pine-700 text-sm font-semibold text-white">3</span>
+          <div class="w-full">
+            <h2 class="text-lg font-semibold text-ink-900">Content</h2>
+            <p class="mt-1 text-sm leading-6 text-ink-700">Write the Markdown body that will appear after frontmatter.</p>
+            <textarea
+              class="field-input mt-4 min-h-56 font-mono text-sm"
+              data-field="body"
+              placeholder="## Usage&#10;&#10;Describe how to use this asset."
+            ></textarea>
+          </div>
+        </div>
+      </section>
+    </form>
+
+    <aside class="space-y-6 lg:sticky lg:top-6 lg:self-start">
+      <section class="surface rounded-lg p-5">
+        <div class="flex items-start gap-4">
+          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-pine-700 text-sm font-semibold text-white">4</span>
+          <div>
+            <h2 class="text-lg font-semibold text-ink-900">Preview</h2>
+            <p class="mt-1 text-sm leading-6 text-ink-700">Generated Markdown updates as the form changes.</p>
+          </div>
+        </div>
+        <textarea class="mt-4 min-h-96 w-full rounded-md border border-ink-100 bg-ink-900 p-3 font-mono text-xs leading-6 text-ink-50 shadow-inner dark:border-white/10" id="markdown-preview" readonly></textarea>
+      </section>
+
+      <section class="surface rounded-lg p-5">
+        <div class="flex items-start gap-4">
+          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-pine-700 text-sm font-semibold text-white">5</span>
+          <div>
+            <h2 class="text-lg font-semibold text-ink-900">Export</h2>
+            <p class="mt-1 text-sm leading-6 text-ink-700">Copy or download the Markdown file, then add it to the recommended path.</p>
+          </div>
+        </div>
+
+        <div class="mt-4 rounded-md border border-ink-100 bg-ink-50 p-3 dark:border-white/10 dark:bg-white/5">
+          <p class="text-xs font-semibold uppercase tracking-wide text-ink-700">Recommended path</p>
+          <p class="mt-1 break-all font-mono text-sm text-ink-900" id="target-path">content/prompts/new-item.md</p>
+        </div>
+
+        <div class="mt-4 grid gap-2">
+          <button
+            class="btn-primary px-3 py-2"
+            id="submit-gitlab"
+            type="button"
+          >
+            Submit to GitLab
+          </button>
+          <button class="btn-secondary px-3 py-2" id="copy-markdown" type="button">
+            Copy Markdown
+          </button>
+          <button
+            class="btn-secondary px-3 py-2"
+            id="download-markdown"
+            type="button"
+          >
+            Download .md file
+          </button>
+        </div>
+        <p class="mt-3 text-sm text-pine-700" id="export-status" hidden>Copied.</p>
+        <a class="mt-3 block text-sm font-semibold text-pine-700 transition hover:text-pine-600" id="merge-request-link" href="#" hidden>
+          Open merge request
+        </a>
+      </section>
+
+      <section class="surface rounded-lg p-5">
+        <h2 class="text-lg font-semibold text-ink-900">Validation</h2>
+        <div class="mt-4 rounded-md border border-dashed border-steel-100 bg-ink-50 p-3 text-sm leading-6 text-ink-700" id="validation-state">
+          Fill the form to generate a valid Markdown file.
+        </div>
+        <ul class="mt-3 list-disc space-y-1 pl-5 text-sm leading-6 text-red-700" id="validation-errors"></ul>
+      </section>
+    </aside>
+  </section>
+
+  <script>
+    import { DEFAULT_TARGET_BRANCH } from '../../../src/lib/config';
+    import { getAccessToken } from '../../../src/lib/gitlabAuth';
+    import { createBranch, createFile, createMergeRequest, fileExists, getProjectInfo, updateFile } from '../../../src/lib/gitlabApi';
+    import { collectionSchema, reuseAssetSchema, roleSchema } from '../../../schemas/content';
+    import type { z } from 'zod';
+
+    type ContentType = 'prompt' | 'rule' | 'skill' | 'role' | 'collection';
+    type FieldValue = string | string[];
+    type Frontmatter = Record<string, FieldValue>;
+
+    const form = document.querySelector<HTMLFormElement>('#contribution-form');
+    const preview = document.querySelector<HTMLTextAreaElement>('#markdown-preview');
+    const targetPath = document.querySelector<HTMLElement>('#target-path');
+    const validationState = document.querySelector<HTMLElement>('#validation-state');
+    const validationErrors = document.querySelector<HTMLUListElement>('#validation-errors');
+    const copyButton = document.querySelector<HTMLButtonElement>('#copy-markdown');
+    const downloadButton = document.querySelector<HTMLButtonElement>('#download-markdown');
+    const submitButton = document.querySelector<HTMLButtonElement>('#submit-gitlab');
+    const exportStatus = document.querySelector<HTMLElement>('#export-status');
+    const mergeRequestLink = document.querySelector<HTMLAnchorElement>('#merge-request-link');
+    let idEdited = false;
+
+    const typeToDirectory: Record<ContentType, string> = {
+      prompt: 'prompts',
+      rule: 'rules',
+      skill: 'skills',
+      role: 'roles',
+      collection: 'collections'
+    };
+
+    const toKebabId = (value: string): string =>
+      value
+        .normalize('NFKD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/&/g, ' and ')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+
+    const getInput = (selector: string): HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null =>
+      document.querySelector(selector);
+
+    const getType = (): ContentType =>
+      (document.querySelector<HTMLInputElement>('input[name="contentType"]:checked')?.value ?? 'prompt') as ContentType;
+
+    const splitList = (value: string): string[] =>
+      value
+        .split(/[,\n]/)
+        .map((item) => item.trim())
+        .filter(Boolean);
+
+    const toDateTime = (value: string): string => `${value || new Date().toISOString().slice(0, 10)}T00:00:00.000Z`;
+
+    const getScalar = (name: string): string => getInput(`[data-field="${name}"]`)?.value.trim() ?? '';
+    const getCollectionScalar = (name: string): string => getInput(`[data-collection-field="${name}"]`)?.value.trim() ?? '';
+    const getArray = (name: string): string[] => splitList(getInput(`[data-array-field="${name}"]`)?.value ?? '');
+    const getDate = (name: string): string => toDateTime(getInput(`[data-date-field="${name}"]`)?.value ?? '');
+
+    const yamlScalar = (value: FieldValue): string => {
+      if (Array.isArray(value)) {
+        return value.length > 0 ? `\n${value.map((item) => `  - ${item}`).join('\n')}` : ' []';
+      }
+
+      return ` ${value}`;
+    };
+
+    const buildMarkdown = (frontmatter: Frontmatter, body: string): string => {
+      const yaml = Object.entries(frontmatter)
+        .map(([key, value]) => `${key}:${yamlScalar(value)}`)
+        .join('\n');
+
+      return `---\n${yaml}\n---\n\n${body.trim() || 'Add contribution content here.'}\n`;
+    };
+
+    const getTargetPath = (type: ContentType, id: string): string =>
+      `content/${typeToDirectory[type]}/${id || 'new-item'}.md`;
+
+    const buildFrontmatter = (): { frontmatter: Frontmatter; body: string; type: ContentType } => {
+      const type = getType();
+      const common = {
+        id: getScalar('id'),
+        title: getScalar('title'),
+        summary: getScalar('summary')
+      };
+
+      if (type === 'role') {
+        return {
+          type,
+          body: getScalar('body'),
+          frontmatter: {
+            ...common,
+            tags: getArray('tags'),
+            relatedTools: getArray('relatedTools'),
+            relatedBusinessAreas: getArray('relatedBusinessAreas')
+          }
+        };
+      }
+
+      if (type === 'collection') {
+        return {
+          type,
+          body: getScalar('body'),
+          frontmatter: {
+            ...common,
+            roles: getArray('roles'),
+            tools: getArray('tools'),
+            domains: getArray('domains'),
+            businessAreas: getArray('businessAreas'),
+            tags: getArray('tags'),
+            items: getArray('items'),
+            maturity: getCollectionScalar('maturity') || 'draft'
+          }
+        };
+      }
+
+      return {
+        type,
+        body: getScalar('body'),
+        frontmatter: {
+          ...common,
+          type,
+          roles: getArray('roles'),
+          tools: getArray('tools'),
+          domains: getArray('domains'),
+          businessAreas: getArray('businessAreas'),
+          tags: getArray('tags'),
+          maturity: getScalar('maturity') || 'draft',
+          author: getScalar('author'),
+          version: getScalar('version') || '1.0.0',
+          createdAt: getDate('createdAt'),
+          updatedAt: getDate('updatedAt'),
+          visibility: getScalar('visibility') || 'internal',
+          relatedItems: getArray('relatedItems')
+        }
+      };
+    };
+
+    const validate = (
+      type: ContentType,
+      frontmatter: Frontmatter,
+      body: string
+    ): { success: boolean; errors: string[] } => {
+      const schema = type === 'role' ? roleSchema : type === 'collection' ? collectionSchema : reuseAssetSchema;
+      const result = schema.safeParse(frontmatter);
+      const errors = result.success
+        ? []
+        : result.error.issues.map((issue: z.ZodIssue) => `${issue.path.join('.') || 'frontmatter'}: ${issue.message}`);
+
+      if (!body.trim()) {
+        errors.push('content: Markdown body is required.');
+      }
+
+      return { success: errors.length === 0, errors };
+    };
+
+    const updateVisibleSections = (): void => {
+      const type = getType();
+
+      for (const section of document.querySelectorAll<HTMLElement>('[data-section]')) {
+        section.hidden = !section.dataset.section?.split(' ').includes(type) && !(section.dataset.section?.includes('asset') && ['prompt', 'rule', 'skill'].includes(type));
+      }
+    };
+
+    const updateTargetPath = (type: ContentType, id: string): void => {
+      if (!targetPath) {
+        return;
+      }
+
+      targetPath.textContent = getTargetPath(type, id);
+    };
+
+    const updateValidation = (success: boolean, errors: string[]): void => {
+      if (validationState) {
+        validationState.textContent = success ? 'Markdown is valid and ready to export.' : 'Validation errors need attention.';
+        validationState.className = success
+          ? 'mt-4 rounded-md border border-pine-600/40 bg-pine-700/15 p-3 text-sm leading-6 text-pine-100'
+          : 'mt-4 rounded-md border border-dashed border-white/10 bg-white/5 p-3 text-sm leading-6 text-ink-700';
+      }
+
+      if (validationErrors) {
+        validationErrors.innerHTML = '';
+        for (const error of errors) {
+          const item = document.createElement('li');
+          item.textContent = error;
+          validationErrors.append(item);
+        }
+      }
+    };
+
+    const updatePreview = (): void => {
+      updateVisibleSections();
+      const title = getScalar('title');
+      const idInput = getInput('[data-field="id"]');
+
+      if (!idEdited && idInput instanceof HTMLInputElement) {
+        idInput.value = toKebabId(title);
+      }
+
+      const { type, frontmatter, body } = buildFrontmatter();
+      const markdown = buildMarkdown(frontmatter, body);
+      const validation = validate(type, frontmatter, body);
+
+      if (preview) {
+        preview.value = markdown;
+      }
+
+      updateTargetPath(type, String(frontmatter.id));
+      updateValidation(validation.success, validation.errors);
+    };
+
+    const showExportStatus = (message: string): void => {
+      if (!exportStatus) {
+        return;
+      }
+
+      exportStatus.textContent = message;
+      exportStatus.hidden = false;
+      window.setTimeout(() => {
+        exportStatus.hidden = true;
+      }, 1800);
+    };
+
+    const setSubmitState = (state: 'idle' | 'loading' | 'success' | 'error', message?: string): void => {
+      if (submitButton) {
+        submitButton.disabled = state === 'loading';
+        submitButton.textContent = state === 'loading' ? 'Submitting...' : 'Submit to GitLab';
+      }
+
+      if (message) {
+        showExportStatus(message);
+      }
+    };
+
+    const formatMetadataForMergeRequest = (frontmatter: Frontmatter): string =>
+      Object.entries(frontmatter)
+        .map(([key, value]) => `- **${key}:** ${Array.isArray(value) ? value.join(', ') || 'none' : value}`)
+        .join('\n');
+
+    const buildMergeRequestDescription = (type: ContentType, path: string, frontmatter: Frontmatter): string =>
+      [
+        '## AI Reuse Library contribution',
+        '',
+        `- **Type:** ${type}`,
+        `- **Target path:** \`${path}\``,
+        `- **Maturity:** ${String(frontmatter.maturity ?? 'not applicable')}`,
+        `- **Roles:** ${Array.isArray(frontmatter.roles) ? frontmatter.roles.join(', ') || 'none' : 'not applicable'}`,
+        `- **Tools:** ${Array.isArray(frontmatter.tools) ? frontmatter.tools.join(', ') || 'none' : 'not applicable'}`,
+        `- **Tags:** ${Array.isArray(frontmatter.tags) ? frontmatter.tags.join(', ') || 'none' : 'none'}`,
+        '',
+        '## Metadata',
+        '',
+        formatMetadataForMergeRequest(frontmatter)
+      ].join('\n');
+
+    const submitToGitLab = async (): Promise<void> => {
+      const { type, frontmatter, body } = buildFrontmatter();
+      const validation = validate(type, frontmatter, body);
+
+      updateValidation(validation.success, validation.errors);
+
+      if (!validation.success) {
+        setSubmitState('error', 'Fix validation errors before submitting.');
+        return;
+      }
+
+      if (!getAccessToken()) {
+        setSubmitState('error', 'Sign in with GitLab before submitting.');
+        return;
+      }
+
+      const id = String(frontmatter.id);
+      const title = String(frontmatter.title);
+      const path = getTargetPath(type, id);
+      const markdown = buildMarkdown(frontmatter, body);
+      const timestamp = new Date()
+        .toISOString()
+        .replaceAll('-', '')
+        .replaceAll(':', '')
+        .replaceAll('.', '')
+        .replaceAll('T', '')
+        .replaceAll('Z', '')
+        .slice(0, 14);
+      const branchName = `contribution/${type}/${id}-${timestamp}`;
+      const commitMessage = `Add ${type}: ${title}`;
+      const mergeRequestTitle = `Add ${type}: ${title}`;
+      const mergeRequestDescription = buildMergeRequestDescription(type, path, frontmatter);
+
+      setSubmitState('loading', 'Checking GitLab project...');
+
+      try {
+        await getProjectInfo();
+        const existsOnTarget = await fileExists(path, DEFAULT_TARGET_BRANCH);
+
+        if (existsOnTarget) {
+          const shouldModify = window.confirm(
+            `The file ${path} already exists on ${DEFAULT_TARGET_BRANCH}.\n\nChoose OK to create a merge request that modifies it, or Cancel to choose a new ID.`
+          );
+
+          if (!shouldModify) {
+            setSubmitState('error', 'Choose a new ID before submitting.');
+            return;
+          }
+        }
+
+        setSubmitState('loading', 'Creating contribution branch...');
+        await createBranch(branchName, DEFAULT_TARGET_BRANCH);
+
+        setSubmitState('loading', existsOnTarget ? 'Updating file on contribution branch...' : 'Creating file on contribution branch...');
+
+        if (existsOnTarget) {
+          await updateFile(path, markdown, branchName, commitMessage);
+        } else {
+          await createFile(path, markdown, branchName, commitMessage);
+        }
+
+        setSubmitState('loading', 'Creating merge request...');
+        const mergeRequest = await createMergeRequest(
+          branchName,
+          DEFAULT_TARGET_BRANCH,
+          mergeRequestTitle,
+          mergeRequestDescription
+        );
+
+        if (mergeRequestLink) {
+          mergeRequestLink.href = mergeRequest.web_url;
+          mergeRequestLink.hidden = false;
+        }
+
+        setSubmitState('success', 'Merge request created.');
+      } catch (error) {
+        setSubmitState('error', error instanceof Error ? error.message : 'GitLab submission failed.');
+      }
+    };
+
+    form?.addEventListener('input', (event) => {
+      const target = event.target;
+
+      if (target instanceof HTMLInputElement && target.dataset.field === 'id') {
+        idEdited = true;
+      }
+
+      updatePreview();
+    });
+
+    form?.addEventListener('change', updatePreview);
+
+    copyButton?.addEventListener('click', async () => {
+      await navigator.clipboard.writeText(preview?.value ?? '');
+      showExportStatus('Markdown copied.');
+    });
+
+    downloadButton?.addEventListener('click', () => {
+      const { frontmatter, type } = buildFrontmatter();
+      const id = String(frontmatter.id || 'new-item');
+      const blob = new Blob([preview?.value ?? ''], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${id}.md`;
+      link.click();
+      URL.revokeObjectURL(url);
+      updateTargetPath(type, id);
+      showExportStatus('Markdown file downloaded.');
+    });
+
+    submitButton?.addEventListener('click', () => {
+      submitToGitLab();
+    });
+
+    updatePreview();
+  </script>
+</BaseLayout>

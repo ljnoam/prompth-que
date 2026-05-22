@@ -1,0 +1,12 @@
+# Example CODEOWNERS file.
+# Replace these groups or users with the maintainers for your GitLab project.
+
+* @ai-reuse-library/maintainers
+
+/content/ @ai-reuse-library/content-maintainers
+/schemas/ @ai-reuse-library/platform-maintainers
+/scripts/ @ai-reuse-library/platform-maintainers
+/src/lib/gitlabAuth.ts @ai-reuse-library/platform-maintainers
+/src/lib/gitlabApi.ts @ai-reuse-library/platform-maintainers
+/.gitlab-ci.yml @ai-reuse-library/platform-maintainers
+/docs/ @ai-reuse-library/documentation-maintainers

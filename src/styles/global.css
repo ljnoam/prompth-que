@@ -1,0 +1,220 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: #111713;
+  color: #f7f7f4;
+}
+
+:root.dark {
+  color-scheme: dark;
+  background: #111713;
+  color: #f7f7f4;
+}
+
+html {
+  min-width: 320px;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at top left, rgb(76 155 128 / 0.14), transparent 28rem),
+    linear-gradient(180deg, #111713 0%, #171d1a 100%);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+::selection {
+  background: rgb(35 118 92 / 0.18);
+}
+
+:focus-visible {
+  outline: 3px solid #23765c;
+  outline-offset: 3px;
+}
+
+@layer components {
+  .field-input {
+    @apply mt-2 w-full rounded-md border border-ink-100 bg-white px-3 py-2 text-sm text-ink-900 shadow-sm transition placeholder:text-ink-700/60 hover:border-steel-100 focus:border-pine-700 focus:outline-none focus:ring-2 focus:ring-pine-100 dark:border-white/10 dark:bg-white/5 dark:text-ink-50 dark:placeholder:text-ink-100/50 dark:hover:border-white/20 dark:focus:border-pine-100 dark:focus:ring-pine-700/40;
+  }
+
+  .surface {
+    @apply border border-ink-100 bg-white shadow-sm dark:border-white/10 dark:bg-[#18211d];
+  }
+
+  .catalog-card {
+    @apply rounded-lg border border-ink-100 bg-white shadow-sm transition hover:-translate-y-0.5 hover:border-pine-100 hover:shadow-md dark:border-white/10 dark:bg-[#18211d] dark:hover:border-pine-600/60;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center rounded-md bg-pine-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-pine-600 disabled:cursor-not-allowed disabled:bg-ink-100 disabled:text-ink-700 dark:bg-pine-600 dark:hover:bg-pine-700;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center rounded-md border border-ink-100 bg-white px-4 py-2.5 text-sm font-semibold text-ink-700 transition hover:border-steel-100 hover:text-ink-900 dark:border-white/10 dark:bg-white/[0.04] dark:text-ink-100 dark:hover:border-white/20 dark:hover:text-white;
+  }
+
+  .muted-panel {
+    @apply rounded-lg border border-ink-100 bg-[#f5f8f6] p-5 dark:border-white/10 dark:bg-[#18211d];
+  }
+}
+
+:root .bg-white {
+  background-color: #18211d;
+}
+
+:root .bg-white\/70,
+:root .bg-white\/40 {
+  background-color: rgb(255 255 255 / 0.03);
+}
+
+:root .bg-ink-50 {
+  background-color: #18211d;
+}
+
+:root .bg-steel-50,
+:root .bg-pine-50 {
+  background-color: rgb(255 255 255 / 0.05);
+}
+
+:root .bg-sky-50 {
+  background-color: rgb(56 189 248 / 0.1);
+}
+
+:root .bg-amber-50 {
+  background-color: rgb(251 191 36 / 0.1);
+}
+
+:root .bg-emerald-50 {
+  background-color: rgb(52 211 153 / 0.1);
+}
+
+:root .bg-rose-50 {
+  background-color: rgb(251 113 133 / 0.1);
+}
+
+:root .bg-slate-50 {
+  background-color: rgb(148 163 184 / 0.1);
+}
+
+:root .text-ink-900 {
+  color: #f7f7f4;
+}
+
+:root .text-ink-800,
+:root .text-ink-700 {
+  color: #d7ddd4;
+}
+
+:root .text-pine-700,
+:root .text-steel-700 {
+  color: #9ee0c2;
+}
+
+:root .text-red-700 {
+  color: #fca5a5;
+}
+
+:root .text-sky-800 {
+  color: #bae6fd;
+}
+
+:root .text-amber-800 {
+  color: #fde68a;
+}
+
+:root .text-emerald-800 {
+  color: #a7f3d0;
+}
+
+:root .text-rose-800 {
+  color: #fecdd3;
+}
+
+:root .text-slate-800 {
+  color: #e2e8f0;
+}
+
+:root .border-ink-100,
+:root .border-steel-100 {
+  border-color: rgb(255 255 255 / 0.12);
+}
+
+:root .border-pine-100 {
+  border-color: rgb(76 195 154 / 0.35);
+}
+
+:root .border-sky-200 {
+  border-color: rgb(56 189 248 / 0.3);
+}
+
+:root .border-amber-200 {
+  border-color: rgb(251 191 36 / 0.3);
+}
+
+:root .border-emerald-200 {
+  border-color: rgb(52 211 153 / 0.3);
+}
+
+:root .border-rose-200 {
+  border-color: rgb(251 113 133 / 0.3);
+}
+
+:root .border-slate-200 {
+  border-color: rgb(148 163 184 / 0.3);
+}
+
+:root .shadow-sm,
+:root .shadow-md {
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.22);
+}
+
+select,
+select option,
+select optgroup {
+  background: #18211d;
+  color: #f7f7f4;
+}
+
+select option:checked {
+  background: #23765c;
+  color: #ffffff;
+}
+
+input,
+textarea,
+select {
+  color-scheme: dark;
+}
+
+:root.dark .bg-ink-50 {
+  background-color: #18211d;
+}
+
+:root.dark .text-ink-900 {
+  color: #f7f7f4;
+}
+
+:root.dark .text-ink-800,
+:root.dark .text-ink-700 {
+  color: #d7ddd4;
+}
+
+:root.dark .border-ink-100,
+:root.dark .border-steel-100 {
+  border-color: rgb(255 255 255 / 0.12);
+}
+
+:root.dark .shadow-sm,
+:root.dark .shadow-md {
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.22);
+}

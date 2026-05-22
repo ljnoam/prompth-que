@@ -1,0 +1,33 @@
+---
+import SectionHeader from '@components/SectionHeader.astro';
+import TaxonomyCard from '@components/TaxonomyCard.astro';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { getAllRoles, getExploreItemsForRole } from '@lib/content';
+
+const roles = getAllRoles();
+---
+
+<BaseLayout title="Roles | AI Reuse Library" description="Navigate reusable AI assets by role.">
+  <section class="mx-auto max-w-6xl px-5 py-12">
+    <SectionHeader
+      eyebrow="Structured navigation"
+      title="Roles"
+      description="Start from the people using the catalog: product, software, and system responsibilities."
+      countLabel={`${roles.length} roles`}
+    />
+
+    <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {
+        roles.map((role) => (
+          <TaxonomyCard
+            title={role.title}
+            summary={role.summary}
+            href={`/roles/${role.id}/`}
+            countLabel={`${getExploreItemsForRole(role.id).length} linked items`}
+            badges={role.relatedTools}
+          />
+        ))
+      }
+    </div>
+  </section>
+</BaseLayout>

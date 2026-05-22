@@ -1,0 +1,62 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { mainNavigation } from '@lib/navigation';
+---
+
+<BaseLayout
+  title="AI Reuse Library"
+  description="A static internal catalog for reusable AI prompts, rules, skills, roles, and collections."
+>
+  <section class="border-b border-ink-100 bg-white/70 dark:border-white/10 dark:bg-white/[0.03]">
+    <div class="mx-auto grid max-w-6xl gap-10 px-5 py-16 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:py-20">
+      <div>
+        <p class="text-sm font-semibold uppercase tracking-wide text-pine-700">Internal AI reuse catalog</p>
+        <h1 class="mt-4 max-w-3xl text-4xl font-semibold tracking-tight text-ink-900 md:text-5xl">
+          AI Reuse Library
+        </h1>
+        <p class="mt-5 max-w-2xl text-lg leading-8 text-ink-700">
+          A fully static library for teams to reference, search, explore, and contribute reusable prompts,
+          rules, skills, roles, and collections for AI-assisted engineering and product work.
+        </p>
+        <div class="mt-8 flex flex-wrap gap-3">
+          <a
+            class="btn-primary"
+            href="/explore/"
+          >
+            Explore library
+          </a>
+          <a
+            class="btn-secondary"
+            href="/contribute/"
+          >
+            Contribute
+          </a>
+        </div>
+      </div>
+      <div class="muted-panel">
+        <h2 class="text-base font-semibold text-ink-900">Foundation scope</h2>
+        <ul class="mt-4 space-y-3 text-sm leading-6 text-ink-700">
+          <li>Static Astro site with TypeScript, Tailwind CSS, Zod, and MDX support.</li>
+          <li>Repository content directories for prompts, rules, skills, roles, and collections.</li>
+          <li>GitLab configuration isolated behind public environment variables.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-6xl px-5 py-12">
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {
+        mainNavigation.map((item) => (
+          <a
+            class="catalog-card p-5"
+            href={item.href}
+          >
+            <h2 class="text-lg font-semibold text-ink-900">{item.label}</h2>
+            <p class="mt-2 text-sm leading-6 text-ink-700">{item.description}</p>
+          </a>
+        ))
+      }
+    </div>
+  </section>
+</BaseLayout>

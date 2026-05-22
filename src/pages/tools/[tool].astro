@@ -1,0 +1,41 @@
+---
+import GroupedItems from '@components/GroupedItems.astro';
+import SectionHeader from '@components/SectionHeader.astro';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { getAllTools, getExploreItemsForTool } from '@lib/content';
+
+export function getStaticPaths() {
+  return getAllTools().map((tool) => ({ params: { tool: tool.id } }));
+}
+
+const { tool: toolId } = Astro.params;
+const tool = getAllTools().find((entry) => entry.id === toolId);
+
+if (!tool) {
+  throw new Error(`Unknown tool: ${toolId}`);
+}
+
+const items = getExploreItemsForTool(tool.id);
+---
+
+<BaseLayout title={`${tool.label} | AI Reuse Library`} description={`Reusable AI assets for ${tool.label}.`}>
+  <section class="mx-auto max-w-6xl px-5 py-12">
+    <SectionHeader
+      eyebrow="Tool"
+      title={tool.label}
+      description={`All catalog content linked to ${tool.label}.`}
+      countLabel={`${items.length} linked items`}
+    />
+
+    <div class="mt-10">
+      <GroupedItems
+        groups={[
+          { title: 'Prompts', items: items.filter((item) => item.type === 'prompt') },
+          { title: 'Rules', items: items.filter((item) => item.type === 'rule') },
+          { title: 'Skills', items: items.filter((item) => item.type === 'skill') },
+          { title: 'Collections', items: items.filter((item) => item.type === 'collection') }
+        ]}
+      />
+    </div>
+  </section>
+</BaseLayout>

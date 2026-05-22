@@ -1,0 +1,45 @@
+---
+interface Crumb {
+  label: string;
+  href: string;
+}
+
+const pathname = Astro.url.pathname;
+const segments = pathname.split('/').filter(Boolean);
+const titleCase = (value: string): string =>
+  value
+    .split('-')
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+
+const crumbs: Crumb[] = segments.map((segment, index) => ({
+  label: titleCase(segment),
+  href: `/${segments.slice(0, index + 1).join('/')}/`
+}));
+---
+
+{
+  crumbs.length > 0 && (
+    <nav class="border-b border-ink-100 bg-[#eef3ef] dark:border-white/10 dark:bg-[#142019]" aria-label="Breadcrumb">
+      <ol class="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-5 py-3 text-sm text-ink-700">
+        <li>
+          <a class="font-medium transition hover:text-pine-700 dark:hover:text-pine-100" href="/">
+            Home
+          </a>
+        </li>
+        {crumbs.map((crumb, index) => (
+          <li class="flex items-center gap-2">
+            <span class="text-ink-700/50">/</span>
+            {index === crumbs.length - 1 ? (
+              <span class="font-semibold text-ink-900">{crumb.label}</span>
+            ) : (
+              <a class="font-medium transition hover:text-pine-700 dark:hover:text-pine-100" href={crumb.href}>
+                {crumb.label}
+              </a>
+            )}
+          </li>
+        ))}
+      </ol>
+    </nav>
+  )
+}

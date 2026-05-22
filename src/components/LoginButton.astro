@@ -1,0 +1,31 @@
+---
+interface Props {
+  label?: string;
+}
+
+const { label = 'Sign in with GitLab' } = Astro.props;
+---
+
+<button
+  class="btn-primary px-3 py-2"
+  data-gitlab-login
+  type="button"
+>
+  {label}
+</button>
+
+<script>
+  import { loginWithGitLab } from '../lib/gitlabAuth';
+
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-gitlab-login]')) {
+    button.addEventListener('click', async () => {
+      try {
+        button.disabled = true;
+        await loginWithGitLab();
+      } catch (error) {
+        button.disabled = false;
+        window.alert(error instanceof Error ? error.message : 'GitLab login failed.');
+      }
+    });
+  }
+</script>
