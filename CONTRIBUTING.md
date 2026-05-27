@@ -13,6 +13,16 @@ You can contribute in two ways:
 
 Both workflows must pass the same validation rules.
 
+## Using the Contribution Builder
+
+The `/contribute` interface is organized by content model:
+
+- `prompt`, `rule`, and `skill` share the reusable asset schema. They require taxonomy fields, lifecycle metadata, dates, visibility, author, version, and optional related items.
+- `role` uses a smaller navigation schema with tags, related tools, and related business areas.
+- `collection` uses taxonomy fields, maturity, and an ordered list of existing prompt, rule, or skill IDs.
+
+The page shows only the fields that apply to the selected type, generates the target `content/<folder>/<id>.md` path, validates the frontmatter with the same Zod schemas as CI, and provides a starter Markdown body template for each type.
+
 ## Local Workflow
 
 Install dependencies:

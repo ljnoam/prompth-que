@@ -11,7 +11,10 @@ export const semverSchema = z
     'Version must be a valid semver string.'
   );
 
-export const dateStringSchema = z.string().datetime({ offset: true });
+export const dateStringSchema = z.preprocess(
+  (value) => (value instanceof Date ? value.toISOString() : value),
+  z.string().datetime({ offset: true })
+);
 
 export const maturitySchema = z.enum(['draft', 'reviewed', 'validated', 'deprecated']);
 

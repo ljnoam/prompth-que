@@ -1,6 +1,7 @@
 ---
 import type { ExploreItem } from '../types/content';
 import Badge from './Badge.astro';
+import FavoriteButton from './FavoriteButton.astro';
 
 interface Props {
   item: ExploreItem;
@@ -13,7 +14,7 @@ const maturityLabel = item.maturity.charAt(0).toUpperCase() + item.maturity.slic
 ---
 
 <article
-  class="explore-card catalog-card p-5"
+  class="explore-card catalog-card relative p-5 pr-14 duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-emerald-500/10"
   data-id={item.id}
   data-type={item.type}
   data-maturity={item.maturity}
@@ -23,33 +24,35 @@ const maturityLabel = item.maturity.charAt(0).toUpperCase() + item.maturity.slic
   data-business-areas={item.businessAreaIds.join(' ')}
   data-tags={item.tagIds.join(' ')}
 >
+  <FavoriteButton itemId={item.id} label={`Toggle favorite for ${item.title}`} className="absolute right-4 top-4" />
+
   <div class="flex flex-wrap gap-2">
     <Badge label={typeLabel} variant={item.type} />
     <Badge label={maturityLabel} tone="maturity" />
   </div>
 
   <h2 class="mt-4 text-lg font-semibold leading-7 text-ink-900">
-    <a class="transition hover:text-pine-700" href={`/items/${item.id}/`}>{item.title}</a>
+    <a class="transition hover:text-[#65e4ad]" href={`/items/${item.id}/`}>{item.title}</a>
   </h2>
   <p class="mt-2 line-clamp-3 text-sm leading-6 text-ink-700">{item.summary}</p>
 
-  <dl class="mt-5 space-y-4 border-t border-ink-100 pt-4 text-sm dark:border-white/10">
+  <dl class="mt-5 space-y-4 border-t border-white/10 pt-4 text-sm">
     <div>
-      <dt class="font-semibold text-ink-900">Roles</dt>
+      <dt class="eyebrow">Roles</dt>
       <dd class="mt-2 flex flex-wrap gap-2">
-        {item.roles.map((role) => <Badge label={role} />)}
+        {item.roles.map((role) => <Badge label={role} tone="role" />)}
       </dd>
     </div>
     <div>
-      <dt class="font-semibold text-ink-900">Tools</dt>
+      <dt class="eyebrow">Tools</dt>
       <dd class="mt-2 flex flex-wrap gap-2">
-        {item.tools.map((tool) => <Badge label={tool} />)}
+        {item.tools.map((tool) => <Badge label={tool} tone="tool" />)}
       </dd>
     </div>
     <div>
-      <dt class="font-semibold text-ink-900">Tags</dt>
+      <dt class="eyebrow">Tags</dt>
       <dd class="mt-2 flex flex-wrap gap-2">
-        {item.tags.slice(0, 4).map((tag) => <Badge label={tag} />)}
+        {item.tags.slice(0, 4).map((tag) => <Badge label={tag} tone="tag" />)}
       </dd>
     </div>
   </dl>

@@ -7,22 +7,23 @@ interface Props {
   href: string;
   countLabel: string;
   badges?: string[];
+  badgeTone?: 'neutral' | 'role' | 'tool' | 'domain' | 'businessArea' | 'tag';
 }
 
-const { title, summary, href, countLabel, badges = [] } = Astro.props;
+const { title, summary, href, countLabel, badges = [], badgeTone = 'neutral' } = Astro.props;
 ---
 
 <article class="catalog-card p-5">
-  <p class="text-sm font-semibold text-pine-700">{countLabel}</p>
+  <p class="eyebrow">{countLabel}</p>
   <h2 class="mt-3 text-lg font-semibold text-ink-900">
-    <a class="transition hover:text-pine-700" href={href}>{title}</a>
+    <a class="transition hover:text-[#65e4ad]" href={href}>{title}</a>
   </h2>
   <p class="mt-2 text-sm leading-6 text-ink-700">{summary}</p>
   {
     badges.length > 0 && (
       <div class="mt-4 flex flex-wrap gap-2">
         {badges.slice(0, 4).map((badge) => (
-          <Badge label={badge} />
+          <Badge label={badge} tone={badgeTone} />
         ))}
       </div>
     )

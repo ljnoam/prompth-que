@@ -1,0 +1,160 @@
+---
+interface Option {
+  label: string;
+  value: string;
+}
+
+interface Props {
+  label: string;
+  options: Option[];
+  value?: string;
+  dataFilter?: string;
+  dataField?: string;
+  dataCollectionField?: string;
+}
+
+const { label, options, value = '', dataFilter, dataField, dataCollectionField } = Astro.props;
+const selectedOption = options.find((option) => option.value === value) ?? options[0];
+---
+
+<label class="block text-sm font-semibold text-ink-900" data-custom-select>
+  <span class="eyebrow">{label}</span>
+  <select
+    class="sr-only"
+    data-custom-select-native
+    data-filter={dataFilter}
+    data-field={dataField}
+    data-collection-field={dataCollectionField}
+  >
+    {options.map((option) => <option value={option.value} selected={option.value === selectedOption.value}>{option.label}</option>)}
+  </select>
+  <div class="relative mt-2">
+    <button
+      class="flex h-10 w-full items-center justify-between gap-3 rounded-md border border-white/10 bg-white/[0.035] px-3 text-left text-sm text-ink-900 transition hover:bg-white/[0.065] focus:border-[#65e4ad] focus:outline-none focus:ring-2 focus:ring-[#65e4ad]/25"
+      data-custom-select-button
+      type="button"
+      aria-haspopup="listbox"
+      aria-expanded="false"
+    >
+      <span class="truncate" data-custom-select-label>{selectedOption?.label}</span>
+      <span class="text-white/35" aria-hidden="true">⌄</span>
+    </button>
+    <div
+      class="absolute left-0 right-0 top-11 z-50 hidden max-h-72 overflow-y-auto rounded-md border border-white/10 bg-[#1c1c1c] p-1 shadow-2xl"
+      data-custom-select-menu
+      role="listbox"
+    >
+      {
+        options.map((option) => (
+          <button
+            class="flex w-full items-center justify-between rounded px-2.5 py-2 text-left text-sm text-ink-700 transition hover:bg-white/[0.06] hover:text-white"
+            data-custom-select-option
+            data-value={option.value}
+            type="button"
+            role="option"
+            aria-selected={option.value === selectedOption.value ? 'true' : 'false'}
+          >
+            <span class="truncate">{option.label}</span>
+            <span class:list={['h-1.5 w-1.5 rounded-full bg-[#65e4ad]', option.value === selectedOption.value ? '' : 'invisible']} aria-hidden="true" />
+          </button>
+        ))
+      }
+    </div>
+  </div>
+</label>
+
+<script>
+  const closeSelect = (root: HTMLElement): void => {
+    const button = root.querySelector<HTMLButtonElement>('[data-custom-select-button]');
+    const menu = root.querySelector<HTMLElement>('[data-custom-select-menu]');
+
+    menu?.classList.add('hidden');
+    button?.setAttribute('aria-expanded', 'false');
+  };
+
+  const syncSelect = (root: HTMLElement): void => {
+    const native = root.querySelector<HTMLSelectElement>('[data-custom-select-native]');
+    const label = root.querySelector<HTMLElement>('[data-custom-select-label]');
+    const options = root.querySelectorAll<HTMLButtonElement>('[data-custom-select-option]');
+
+    if (!native || !label) {
+      return;
+    }
+
+    const selectedText = native.selectedOptions[0]?.textContent ?? '';
+    label.textContent = selectedText;
+
+    for (const option of options) {
+      const selected = option.dataset.value === native.value;
+      option.setAttribute('aria-selected', String(selected));
+      option.querySelector('span:last-child')?.classList.toggle('invisible', !selected);
+    }
+  };
+
+  const initializeCustomSelects = (): void => {
+    for (const root of document.querySelectorAll<HTMLElement>('[data-custom-select]')) {
+      if (root.dataset.customSelectReady) {
+        continue;
+      }
+
+      root.dataset.customSelectReady = 'true';
+      const native = root.querySelector<HTMLSelectElement>('[data-custom-select-native]');
+      const button = root.querySelector<HTMLButtonElement>('[data-custom-select-button]');
+      const menu = root.querySelector<HTMLElement>('[data-custom-select-menu]');
+
+      button?.addEventListener('click', () => {
+        const isOpen = !menu?.classList.contains('hidden');
+
+        for (const otherRoot of document.querySelectorAll<HTMLElement>('[data-custom-select]')) {
+          closeSelect(otherRoot);
+        }
+
+        if (!isOpen) {
+          menu?.classList.remove('hidden');
+          button.setAttribute('aria-expanded', 'true');
+        }
+      });
+
+      for (const option of root.querySelectorAll<HTMLButtonElement>('[data-custom-select-option]')) {
+        option.addEventListener('click', () => {
+          if (!native) {
+            return;
+          }
+
+          native.value = option.dataset.value ?? '';
+          native.dispatchEvent(new Event('change', { bubbles: true }));
+          syncSelect(root);
+          closeSelect(root);
+        });
+      }
+
+      native?.addEventListener('change', () => syncSelect(root));
+      syncSelect(root);
+    }
+  };
+
+  document.addEventListener('click', (event) => {
+    const target = event.target;
+
+    if (!(target instanceof Element) || target.closest('[data-custom-select]')) {
+      return;
+    }
+
+    for (const root of document.querySelectorAll<HTMLElement>('[data-custom-select]')) {
+      closeSelect(root);
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') {
+      return;
+    }
+
+    for (const root of document.querySelectorAll<HTMLElement>('[data-custom-select]')) {
+      closeSelect(root);
+    }
+  });
+
+  initializeCustomSelects();
+  document.addEventListener('astro:page-load', initializeCustomSelects);
+</script>

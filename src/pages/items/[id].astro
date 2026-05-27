@@ -1,8 +1,9 @@
 ---
-import { marked } from 'marked';
 import Badge from '@components/Badge.astro';
+import FavoriteButton from '@components/FavoriteButton.astro';
 import BaseLayout from '@layouts/BaseLayout.astro';
-import { getAllExploreItems, getCollectionItems, getExploreItemById, getRelatedItems } from '@lib/content';
+import { render } from 'astro:content';
+import { getAllExploreItems, getCollectionItems, getExploreEntryById, getExploreItemById, getRelatedItems } from '@lib/content';
 
 export function getStaticPaths() {
   return getAllExploreItems().map((item) => ({
@@ -17,188 +18,217 @@ if (!item) {
   return Astro.redirect('/404/');
 }
 
-const renderedBody = await marked.parse(item.body, { gfm: true });
+const entry = getExploreEntryById(item.id);
+const { Content } = entry ? await render(entry) : { Content: undefined };
 const relatedItems = item.type === 'collection' ? getCollectionItems(item.id) : getRelatedItems(item.id);
 const typeLabel = item.type.charAt(0).toUpperCase() + item.type.slice(1);
 const maturityLabel = item.maturity.charAt(0).toUpperCase() + item.maturity.slice(1);
 const createdAt = item.createdAt ? new Date(item.createdAt).toLocaleDateString('en-CA') : 'Not specified';
 const updatedAt = item.updatedAt ? new Date(item.updatedAt).toLocaleDateString('en-CA') : 'Not specified';
-const metadata = {
-  id: item.id,
-  title: item.title,
-  summary: item.summary,
-  type: item.type,
-  maturity: item.maturity,
-  version: item.version ?? null,
-  author: item.author ?? null,
-  createdAt: item.createdAt ?? null,
-  updatedAt: item.updatedAt ?? null,
-  roles: item.roles,
-  tools: item.tools,
-  domains: item.domains,
-  businessAreas: item.businessAreas,
-  tags: item.tags
-};
-
 const metadataRows = [
   ['Type', typeLabel],
   ['Maturity', maturityLabel],
+  ['Visibility', item.visibility ?? 'Not specified'],
   ['Version', item.version ?? 'Not specified'],
   ['Author', item.author ?? 'Not specified'],
   ['Created', createdAt],
-  ['Updated', updatedAt]
+  ['Updated', updatedAt],
+  ['Source', item.sourcePath]
 ];
+
+const taxonomyGroups = [
+  { label: 'Roles', values: item.roles },
+  { label: 'Tools', values: item.tools },
+  { label: 'Domains', values: item.domains },
+  { label: 'Business areas', values: item.businessAreas },
+  { label: 'Tags', values: item.tags }
+].filter((group) => group.values.length > 0);
 ---
 
 <BaseLayout title={`${item.title} | AI Reuse Library`} description={item.summary}>
-  <article class="mx-auto max-w-6xl px-5 py-10">
-    <a class="text-sm font-semibold text-pine-700 transition hover:text-pine-600" href="/explore/">Back to Explore</a>
+  <article class="w-full px-6 py-8 lg:px-8 lg:py-10">
+    <a class="inline-flex items-center gap-2 text-sm font-semibold text-[#65e4ad] transition hover:text-[#7ee7b7]" href="/explore/">
+      <span aria-hidden="true">&larr;</span>
+      Back to Explore
+    </a>
 
-    <div class="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
-      <main class="min-w-0">
-        <div class="flex flex-wrap gap-2">
-          <Badge label={typeLabel} variant={item.type} />
-          <Badge label={maturityLabel} tone="maturity" />
-        </div>
+    <div class="mt-6 grid grid-cols-1 gap-8 xl:grid-cols-12">
+      <main class="min-w-0 xl:col-span-8">
+        <header class="rounded-xl border border-white/10 bg-white/[0.025] p-5 shadow-sm sm:p-6">
+          <div class="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+            <div class="min-w-0">
+              <div class="flex flex-wrap gap-2">
+                <Badge label={typeLabel} variant={item.type} />
+                <Badge label={maturityLabel} tone="maturity" />
+              </div>
 
-        <h1 class="mt-5 text-4xl font-semibold leading-tight text-ink-900">{item.title}</h1>
-        <p class="mt-4 text-lg leading-8 text-ink-700">{item.summary}</p>
-
-        <section class="mt-8">
-          <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2 class="text-xl font-semibold text-ink-900">Content</h2>
-              <p class="mt-1 text-sm text-ink-700">Rendered Markdown with a raw copy-friendly source below.</p>
+              <h1 class="mt-5 text-3xl font-semibold leading-tight text-ink-900 sm:text-4xl">{item.title}</h1>
+              <p class="mt-4 max-w-3xl text-base leading-7 text-ink-700 sm:text-lg sm:leading-8">{item.summary}</p>
             </div>
-            <div class="flex items-center gap-3">
-              <p class="text-sm font-medium text-pine-700" data-copy-status hidden>Copied.</p>
-              <button
-                class="btn-secondary px-3 py-2"
-                data-copy-source="item-content"
-                type="button"
+
+            <div class="flex shrink-0 flex-wrap items-center gap-2 lg:justify-end">
+              <FavoriteButton itemId={item.id} label={`Toggle favorite for ${item.title}`} className="h-10 w-10" />
+              <a
+                class="ghost-action"
+                href={`/contribute/?edit=${item.id}`}
+                aria-label="Open contribution guide"
+                title="Open contribution guide"
               >
-                Copy content
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M12 20h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                  <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4 11.5-11.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                </svg>
+                <span class="hidden sm:inline">Edit</span>
+              </a>
+            </div>
+          </div>
+
+          <p class="mt-4 text-sm font-medium text-[#65e4ad]" data-copy-status hidden>Copied.</p>
+        </header>
+
+        <section class="mt-6 overflow-hidden rounded-xl border border-white/5 bg-black/50 shadow-sm">
+          <div class="flex flex-col gap-3 border-b border-white/10 bg-white/[0.025] px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+            <div class="inline-flex rounded-lg border border-white/10 bg-black/30 p-1" role="tablist" aria-label="Content view">
+              <button
+                class="item-tab is-active"
+                id="tab-preview"
+                data-item-tab="preview"
+                type="button"
+                role="tab"
+                aria-selected="true"
+                aria-controls="panel-preview"
+              >
+                Preview
+              </button>
+              <button
+                class="item-tab"
+                id="tab-raw"
+                data-item-tab="raw"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                aria-controls="panel-raw"
+              >
+                Raw code
               </button>
             </div>
-          </div>
-          <div class="markdown-content surface mt-4 rounded-lg p-5 text-ink-800" set:html={renderedBody} />
-          <details class="surface mt-3 rounded-lg p-4">
-            <summary class="cursor-pointer text-sm font-semibold text-ink-900">Raw Markdown</summary>
-            <textarea
-              class="mt-3 min-h-40 w-full resize-y rounded-md border border-ink-100 bg-ink-50 p-3 font-mono text-sm leading-6 text-ink-900 dark:border-white/10 dark:bg-[#0f1713] dark:text-ink-50"
-              readonly
-            >{item.body}</textarea>
-          </details>
-        </section>
-
-        <section class="mt-8">
-          <div class="mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <h2 class="text-xl font-semibold text-ink-900">Related items</h2>
-              <p class="mt-1 text-sm leading-6 text-ink-700">Items explicitly connected to this catalog entry.</p>
-            </div>
-            <p class="text-sm font-semibold text-ink-700">{relatedItems.length} items</p>
+            <button
+              class="ghost-action self-start sm:self-auto"
+              data-copy-source="item-content"
+              type="button"
+            >
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M8 7V5.8A1.8 1.8 0 0 1 9.8 4h7.4A1.8 1.8 0 0 1 19 5.8v7.4a1.8 1.8 0 0 1-1.8 1.8H16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                <path d="M5 9.8A1.8 1.8 0 0 1 6.8 8h7.4A1.8 1.8 0 0 1 16 9.8v7.4a1.8 1.8 0 0 1-1.8 1.8H6.8A1.8 1.8 0 0 1 5 17.2V9.8Z" stroke="currentColor" stroke-width="1.8" />
+              </svg>
+              Copy content
+            </button>
           </div>
 
-          {
-            relatedItems.length > 0 ? (
-              <div class="grid gap-3 sm:grid-cols-2">
-                {relatedItems.map((relatedItem) => (
-                  <a
-                    class="catalog-card block p-4"
-                    href={`/items/${relatedItem.id}/`}
-                  >
-                    <span class="text-sm font-semibold text-pine-700">{relatedItem.contentKind}</span>
-                    <span class="mt-1 block text-base font-semibold text-ink-900">{relatedItem.title}</span>
-                    <span class="mt-1 line-clamp-2 block text-sm leading-6 text-ink-700">{relatedItem.summary}</span>
-                  </a>
-                ))}
-              </div>
-            ) : (
-              <div class="surface rounded-lg border-dashed p-6 text-sm leading-6 text-ink-700">
-                No related items have been linked yet.
-              </div>
-            )
-          }
+          <div
+            class="markdown-content p-5 text-ink-800 sm:p-6"
+            id="panel-preview"
+            data-item-panel="preview"
+            role="tabpanel"
+            aria-labelledby="tab-preview"
+          >
+            {Content ? <Content /> : <pre class="whitespace-pre-wrap">{item.body}</pre>}
+          </div>
+
+          <div
+            class="hidden p-4 sm:p-5"
+            id="panel-raw"
+            data-item-panel="raw"
+            role="tabpanel"
+            aria-labelledby="tab-raw"
+          >
+            <pre class="max-h-[44rem] overflow-auto rounded-lg border border-white/10 bg-[#070707] p-4 font-mono text-sm leading-6 text-ink-900"><code>{item.body}</code></pre>
+          </div>
         </section>
       </main>
 
-      <aside class="space-y-5 lg:sticky lg:top-6">
-        <section class="surface rounded-lg p-5">
-          <h2 class="text-base font-semibold text-ink-900">Metadata</h2>
-          <dl class="mt-4 divide-y divide-ink-100 text-sm">
+      <aside class="space-y-5 self-start xl:sticky xl:top-8 xl:col-span-4">
+        <section class="rounded-xl border border-white/10 bg-white/[0.025] p-5 shadow-sm">
+          <div class="flex items-center justify-between gap-3">
+            <h2 class="text-sm font-semibold text-ink-900">Metadata</h2>
+            <span class="rounded-md bg-white/[0.06] px-2 py-1 text-xs font-medium text-white/60">{item.id}</span>
+          </div>
+          <dl class="mt-4 divide-y divide-white/5 text-sm">
             {
               metadataRows.map(([label, value]) => (
-                <div class="flex items-start justify-between gap-4 py-3">
-                  <dt class="font-semibold text-ink-900">{label}</dt>
-                  <dd class="text-right text-ink-700">{value}</dd>
+                <div class="flex items-start justify-between gap-4 py-2.5">
+                  <dt class="text-[10px] font-semibold uppercase tracking-wider text-white/40">{label}</dt>
+                  <dd class="max-w-[13rem] text-right text-white/70 break-words">{value}</dd>
                 </div>
               ))
             }
           </dl>
         </section>
 
-        <section class="surface rounded-lg p-5">
-          <h2 class="text-base font-semibold text-ink-900">Taxonomy</h2>
-          <div class="mt-4 space-y-4">
-            <div>
-              <h3 class="text-sm font-semibold text-ink-900">Roles</h3>
-              <div class="mt-2 flex flex-wrap gap-2">{item.roles.map((role) => <Badge label={role} />)}</div>
-            </div>
-            <div>
-              <h3 class="text-sm font-semibold text-ink-900">Tools</h3>
-              <div class="mt-2 flex flex-wrap gap-2">{item.tools.map((tool) => <Badge label={tool} />)}</div>
-            </div>
-            <div>
-              <h3 class="text-sm font-semibold text-ink-900">Domains</h3>
-              <div class="mt-2 flex flex-wrap gap-2">{item.domains.map((domain) => <Badge label={domain} />)}</div>
-            </div>
-            <div>
-              <h3 class="text-sm font-semibold text-ink-900">Business areas</h3>
-              <div class="mt-2 flex flex-wrap gap-2">{item.businessAreas.map((area) => <Badge label={area} />)}</div>
-            </div>
-            <div>
-              <h3 class="text-sm font-semibold text-ink-900">Tags</h3>
-              <div class="mt-2 flex flex-wrap gap-2">{item.tags.map((tag) => <Badge label={tag} />)}</div>
-            </div>
+        <section class="rounded-xl border border-white/10 bg-white/[0.025] p-5 shadow-sm">
+          <h2 class="text-sm font-semibold text-ink-900">Taxonomy</h2>
+          <div class="mt-4 space-y-5">
+            {
+              taxonomyGroups.map((group) => (
+                <div>
+                  <h3 class="text-[10px] font-semibold uppercase tracking-wider text-white/40">{group.label}</h3>
+                  <div class="mt-2 flex flex-wrap gap-2">
+                    {group.values.map((value) => (
+                      <span class="rounded-md bg-white/[0.055] px-2 py-1 text-xs font-medium text-white/70">{value}</span>
+                    ))}
+                  </div>
+                </div>
+              ))
+            }
           </div>
         </section>
 
-        <section class="surface rounded-lg p-5">
-          <h2 class="text-base font-semibold text-ink-900">Actions</h2>
-          <div class="mt-4 grid gap-2">
-            <button
-              class="btn-primary px-3 py-2"
-              data-copy-source="item-content"
-              type="button"
-            >
-              Copy content
-            </button>
-            <button
-              class="btn-secondary px-3 py-2"
-              data-copy-source="item-metadata"
-              type="button"
-            >
-              Copy metadata
-            </button>
-            <a
-              class="btn-secondary px-3 py-2 text-center"
-              href={`/contribute/?edit=${item.id}`}
-            >
-              Open contribution/edit guide
-            </a>
+        <section class="rounded-xl border border-white/10 bg-white/[0.025] p-5 shadow-sm">
+          <div class="flex items-center justify-between gap-3">
+            <h2 class="text-sm font-semibold text-ink-900">Related items</h2>
+            <span class="text-xs font-semibold text-white/45">{relatedItems.length}</span>
           </div>
-          <p class="mt-3 text-sm text-pine-700" data-copy-status hidden>Copied.</p>
+
+          {
+            relatedItems.length > 0 ? (
+              <ul class="mt-4 divide-y divide-white/5">
+                {relatedItems.map((relatedItem) => (
+                  <li>
+                    <a class="group block py-3" href={`/items/${relatedItem.id}/`}>
+                      <span class="text-[10px] font-semibold uppercase tracking-wider text-white/35">{relatedItem.contentKind}</span>
+                      <span class="mt-1 block text-sm font-semibold leading-5 text-white/80 transition group-hover:text-[#65e4ad]">
+                        {relatedItem.title}
+                      </span>
+                      <span class="mt-1 line-clamp-2 block text-xs leading-5 text-white/45">{relatedItem.summary}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p class="mt-4 rounded-lg border border-dashed border-white/10 bg-white/[0.025] p-4 text-sm leading-6 text-white/55">
+                No related items have been linked yet.
+              </p>
+            )
+          }
         </section>
       </aside>
     </div>
   </article>
 
   <script is:inline type="application/json" id="item-content" set:html={JSON.stringify(item.body)} />
-  <script is:inline type="application/json" id="item-metadata" set:html={JSON.stringify(metadata, null, 2)} />
+  <script is:inline type="application/json" id="view-history-item" set:html={JSON.stringify({
+    id: item.id,
+    href: `/items/${item.id}/`,
+    title: item.title,
+    summary: item.summary,
+    type: item.type
+  })} />
   <script>
     const copyStatuses = document.querySelectorAll<HTMLElement>('[data-copy-status]');
     const copyButtons = document.querySelectorAll<HTMLButtonElement>('[data-copy-source]');
+    const historyElement = document.querySelector<HTMLScriptElement>('#view-history-item');
+    const tabButtons = document.querySelectorAll<HTMLButtonElement>('[data-item-tab]');
+    const tabPanels = document.querySelectorAll<HTMLElement>('[data-item-panel]');
 
     const showCopied = (): void => {
       if (copyStatuses.length === 0) {
@@ -231,6 +261,52 @@ const metadataRows = [
         showCopied();
       });
     }
+
+    for (const button of tabButtons) {
+      button.addEventListener('click', () => {
+        const activeTab = button.dataset.itemTab;
+
+        for (const tabButton of tabButtons) {
+          const isActive = tabButton.dataset.itemTab === activeTab;
+          tabButton.classList.toggle('is-active', isActive);
+          tabButton.setAttribute('aria-selected', String(isActive));
+        }
+
+        for (const panel of tabPanels) {
+          panel.hidden = panel.dataset.itemPanel !== activeTab;
+          panel.classList.toggle('hidden', panel.dataset.itemPanel !== activeTab);
+        }
+      });
+    }
+
+    const updateViewHistory = (): void => {
+      if (!historyElement?.textContent) {
+        return;
+      }
+
+      const item = JSON.parse(historyElement.textContent) as {
+        id: string;
+        href: string;
+        title: string;
+        summary: string;
+        type: string;
+      };
+
+      if (!['prompt', 'rule'].includes(item.type)) {
+        return;
+      }
+
+      try {
+        const storageKey = 'promptHub:viewHistory';
+        const current = JSON.parse(window.localStorage.getItem(storageKey) ?? '[]') as typeof item[];
+        const next = [item, ...current.filter((entry) => entry.id !== item.id)].slice(0, 8);
+        window.localStorage.setItem(storageKey, JSON.stringify(next));
+      } catch {
+        // Local storage is optional; the page remains fully usable without history.
+      }
+    };
+
+    updateViewHistory();
   </script>
 
   <style>
@@ -247,7 +323,7 @@ const metadataRows = [
     :global(.markdown-content h1),
     :global(.markdown-content h2),
     :global(.markdown-content h3) {
-      color: #171a15;
+      color: #ededed;
       font-weight: 650;
       line-height: 1.3;
       margin-top: 1.75rem;
@@ -267,7 +343,7 @@ const metadataRows = [
 
     :global(.markdown-content p),
     :global(.markdown-content li) {
-      color: #343832;
+      color: rgb(237 237 237 / 0.72);
     }
 
     :global(.markdown-content ul),
@@ -284,25 +360,25 @@ const metadataRows = [
     }
 
     :global(.markdown-content a) {
-      color: #1d604c;
+      color: #65e4ad;
       font-weight: 600;
       text-decoration: underline;
       text-underline-offset: 3px;
     }
 
     :global(.markdown-content code) {
-      background: #f4f7fb;
-      border: 1px solid #e6edf5;
+      background: rgb(255 255 255 / 0.06);
+      border: 1px solid rgb(255 255 255 / 0.1);
       border-radius: 0.375rem;
-      color: #242821;
+      color: #ededed;
       font-size: 0.875em;
       padding: 0.15rem 0.35rem;
     }
 
     :global(.markdown-content pre) {
-      background: #171a15;
+      background: #0b0b0b;
       border-radius: 0.5rem;
-      color: #f7f7f4;
+      color: #ededed;
       overflow-x: auto;
       padding: 1rem;
     }
@@ -315,8 +391,8 @@ const metadataRows = [
     }
 
     :global(.markdown-content blockquote) {
-      border-left: 4px solid #23765c;
-      color: #343832;
+      border-left: 4px solid #65e4ad;
+      color: rgb(237 237 237 / 0.72);
       padding-left: 1rem;
     }
 
@@ -329,7 +405,7 @@ const metadataRows = [
 
     :global(.markdown-content th),
     :global(.markdown-content td) {
-      border: 1px solid #ecebe4;
+      border: 1px solid rgb(255 255 255 / 0.1);
       padding: 0.65rem;
       text-align: left;
     }
@@ -337,22 +413,22 @@ const metadataRows = [
     :global(:root.dark .markdown-content h1),
     :global(:root.dark .markdown-content h2),
     :global(:root.dark .markdown-content h3) {
-      color: #f7f7f4;
+      color: #ededed;
     }
 
     :global(:root.dark .markdown-content p),
     :global(:root.dark .markdown-content li) {
-      color: #e7ece5;
+      color: rgb(237 237 237 / 0.72);
     }
 
     :global(:root.dark .markdown-content a) {
-      color: #9ee0c2;
+      color: #65e4ad;
     }
 
     :global(:root.dark .markdown-content code) {
-      background: #0f1713;
+      background: rgb(255 255 255 / 0.06);
       border-color: rgb(255 255 255 / 0.12);
-      color: #f7f7f4;
+      color: #ededed;
     }
 
     :global(:root.dark .markdown-content blockquote) {
@@ -362,6 +438,48 @@ const metadataRows = [
     :global(:root.dark .markdown-content th),
     :global(:root.dark .markdown-content td) {
       border-color: rgb(255 255 255 / 0.12);
+    }
+
+    :global(.ghost-action) {
+      align-items: center;
+      background: transparent;
+      border: 1px solid rgb(255 255 255 / 0.08);
+      border-radius: 0.5rem;
+      color: rgb(255 255 255 / 0.7);
+      display: inline-flex;
+      font-size: 0.875rem;
+      font-weight: 600;
+      gap: 0.5rem;
+      min-height: 2.5rem;
+      justify-content: center;
+      padding: 0.55rem 0.75rem;
+      transition:
+        background-color 160ms ease,
+        border-color 160ms ease,
+        color 160ms ease;
+    }
+
+    :global(.ghost-action:hover) {
+      background: rgb(255 255 255 / 0.08);
+      border-color: rgb(255 255 255 / 0.14);
+      color: #ffffff;
+    }
+
+    :global(.item-tab) {
+      border-radius: 0.375rem;
+      color: rgb(255 255 255 / 0.55);
+      font-size: 0.875rem;
+      font-weight: 650;
+      padding: 0.45rem 0.8rem;
+      transition:
+        background-color 160ms ease,
+        color 160ms ease;
+    }
+
+    :global(.item-tab:hover),
+    :global(.item-tab.is-active) {
+      background: rgb(255 255 255 / 0.08);
+      color: #ffffff;
     }
   </style>
 </BaseLayout>

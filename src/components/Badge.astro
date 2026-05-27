@@ -1,28 +1,32 @@
 ---
 interface Props {
   label: string;
-  tone?: 'neutral' | 'type' | 'maturity' | 'role';
+  tone?: 'neutral' | 'type' | 'maturity' | 'role' | 'tool' | 'domain' | 'businessArea' | 'tag';
   variant?: 'prompt' | 'rule' | 'skill' | 'collection' | 'role';
 }
 
 const { label, tone = 'neutral', variant } = Astro.props;
 
 const toneClasses = {
-  neutral: 'border-steel-100 bg-steel-50 text-steel-700 dark:border-white/10 dark:bg-white/5 dark:text-ink-100',
-  type: 'border-pine-100 bg-pine-50 text-pine-700 dark:border-pine-600/40 dark:bg-pine-700/20 dark:text-pine-100',
-  maturity: 'border-ink-100 bg-white text-ink-700 dark:border-white/10 dark:bg-white/5 dark:text-ink-100',
-  role: 'border-steel-100 bg-white text-steel-700 dark:border-white/10 dark:bg-white/5 dark:text-ink-100'
+  neutral: 'border-white/10 bg-white/10 text-white/80',
+  type: 'border-[#65e4ad]/30 bg-[#65e4ad]/10 text-[#65e4ad]',
+  maturity: 'border-white/10 bg-white/[0.07] text-white/75',
+  role: 'border-violet-300/20 bg-violet-400/10 text-violet-100',
+  tool: 'border-sky-300/20 bg-sky-400/10 text-sky-100',
+  domain: 'border-emerald-300/20 bg-emerald-400/10 text-emerald-100',
+  businessArea: 'border-rose-300/20 bg-rose-400/10 text-rose-100',
+  tag: 'border-white/10 bg-white/10 text-white/80'
 };
 
 const variantClasses = {
-  prompt: 'border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-400/30 dark:bg-sky-400/10 dark:text-sky-100',
-  rule: 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-100',
-  skill: 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-100',
-  collection: 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-400/30 dark:bg-rose-400/10 dark:text-rose-100',
-  role: 'border-slate-200 bg-slate-50 text-slate-800 dark:border-slate-400/30 dark:bg-slate-400/10 dark:text-slate-100'
+  prompt: 'border-sky-400/25 bg-sky-400/10 text-sky-100',
+  rule: 'border-amber-400/25 bg-amber-400/10 text-amber-100',
+  skill: 'border-[#65e4ad]/30 bg-[#65e4ad]/10 text-[#65e4ad]',
+  collection: 'border-violet-400/25 bg-violet-400/10 text-violet-100',
+  role: 'border-slate-400/25 bg-slate-400/10 text-slate-100'
 };
 ---
 
-<span class={`inline-flex items-center rounded-md border px-2 py-1 text-xs font-semibold ${variant ? variantClasses[variant] : toneClasses[tone]}`}>
+<span class={`inline-flex items-center rounded-md border px-2 py-1 text-xs font-medium ${variant ? variantClasses[variant] : toneClasses[tone]}`}>
   {label}
 </span>

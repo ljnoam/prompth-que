@@ -1,4 +1,5 @@
 ---
+import CustomSelect from './CustomSelect.astro';
 import type { AssetMaturity, ExploreItemType, TaxonomyEntry } from '../types/content';
 
 interface Option {
@@ -33,15 +34,20 @@ const maturityLabels: Record<AssetMaturity, string> = {
   deprecated: 'Deprecated'
 };
 
-const selectClass =
-  'field-input h-10 py-0';
+const toOptions = (items: Option[] | TaxonomyEntry[], emptyLabel: string) => [
+  { value: '', label: emptyLabel },
+  ...items.map((item) => ({ value: item.id, label: 'count' in item ? `${item.label} (${item.count})` : item.label }))
+];
 ---
 
-<aside class="surface rounded-lg p-5 lg:sticky lg:top-24 lg:self-start">
-  <div class="flex items-center justify-between gap-4">
-    <h2 class="text-base font-semibold text-ink-900">Filters</h2>
+<section class="surface rounded-lg p-4">
+  <div class="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+    <div>
+      <h2 class="text-base font-semibold text-ink-900">Filters</h2>
+      <p class="mt-1 text-sm leading-6 text-ink-700">Narrow the catalog without losing result density.</p>
+    </div>
     <button
-      class="btn-secondary px-3 py-2"
+      class="btn-secondary w-full px-3 py-2 sm:w-auto"
       id="reset-filters"
       type="button"
     >
@@ -49,61 +55,21 @@ const selectClass =
     </button>
   </div>
 
-  <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
-    <label class="text-sm font-semibold text-ink-900">
-      Type
-      <select class={selectClass} data-filter="type">
-        <option value="">All types</option>
-        {types.map((type) => <option value={type}>{typeLabels[type]}</option>)}
-      </select>
-    </label>
-
-    <label class="text-sm font-semibold text-ink-900">
-      Role
-      <select class={selectClass} data-filter="role">
-        <option value="">All roles</option>
-        {roles.map((role) => <option value={role.id}>{role.label}</option>)}
-      </select>
-    </label>
-
-    <label class="text-sm font-semibold text-ink-900">
-      Tool
-      <select class={selectClass} data-filter="tool">
-        <option value="">All tools</option>
-        {tools.map((tool) => <option value={tool.id}>{tool.label} ({tool.count})</option>)}
-      </select>
-    </label>
-
-    <label class="text-sm font-semibold text-ink-900">
-      Business area
-      <select class={selectClass} data-filter="businessArea">
-        <option value="">All business areas</option>
-        {businessAreas.map((area) => <option value={area.id}>{area.label} ({area.count})</option>)}
-      </select>
-    </label>
-
-    <label class="text-sm font-semibold text-ink-900">
-      Domain
-      <select class={selectClass} data-filter="domain">
-        <option value="">All domains</option>
-        {domains.map((domain) => <option value={domain.id}>{domain.label} ({domain.count})</option>)}
-      </select>
-    </label>
-
-    <label class="text-sm font-semibold text-ink-900">
-      Tag
-      <select class={selectClass} data-filter="tag">
-        <option value="">All tags</option>
-        {tags.map((tag) => <option value={tag.id}>{tag.label} ({tag.count})</option>)}
-      </select>
-    </label>
-
-    <label class="text-sm font-semibold text-ink-900">
-      Maturity
-      <select class={selectClass} data-filter="maturity">
-        <option value="">All maturity levels</option>
-        {maturities.map((maturity) => <option value={maturity}>{maturityLabels[maturity]}</option>)}
-      </select>
-    </label>
+  <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-7">
+    <CustomSelect
+      label="Type"
+      dataFilter="type"
+      options={[{ value: '', label: 'All types' }, ...types.map((type) => ({ value: type, label: typeLabels[type] }))]}
+    />
+    <CustomSelect label="Role" dataFilter="role" options={toOptions(roles, 'All roles')} />
+    <CustomSelect label="Tool" dataFilter="tool" options={toOptions(tools, 'All tools')} />
+    <CustomSelect label="Business area" dataFilter="businessArea" options={toOptions(businessAreas, 'All business areas')} />
+    <CustomSelect label="Domain" dataFilter="domain" options={toOptions(domains, 'All domains')} />
+    <CustomSelect label="Tag" dataFilter="tag" options={toOptions(tags, 'All tags')} />
+    <CustomSelect
+      label="Maturity"
+      dataFilter="maturity"
+      options={[{ value: '', label: 'All maturity levels' }, ...maturities.map((maturity) => ({ value: maturity, label: maturityLabels[maturity] }))]}
+    />
   </div>
-</aside>
+</section>

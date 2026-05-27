@@ -1,4 +1,25 @@
+# GitLab CI/CD pipeline for the AI Reuse Library.
+#
+# Pipeline stages:
+#   1. install  - npm ci with a cache keyed on package-lock.json
+#   2. validate - lint and content schema validation (parallel jobs)
+#   3. build    - produce the static site under dist/ (includes astro check)
+#   4. deploy   - publish dist/ to GitLab Pages from the default branch
+#
+# Runner expectations:
+#   - Linux shared runners with a Docker executor.
+#   - Internet access to npmjs.org (or a configured registry mirror).
+#
+# If your GitLab instance only exposes tagged runners, declare them through
+# the RUNNER_TAGS CI/CD variable (comma-separated). Leave empty to keep the
+# default shared runners.
+
 image: node:22
+
+variables:
+  NPM_CONFIG_CACHE: .npm
+  NPM_CONFIG_FUND: "false"
+  NPM_CONFIG_AUDIT: "false"
 
 stages:
   - install
@@ -7,6 +28,7 @@ stages:
   - deploy
 
 default:
+  interruptible: true
   cache:
     key:
       files:
@@ -15,28 +37,44 @@ default:
       - .npm/
     policy: pull-push
 
+# Run pipelines on branch pushes and merge requests, but avoid duplicate
+# pipelines when a branch already has an open MR.
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+
 install:
   stage: install
   script:
-    - npm ci --cache .npm --prefer-offline
+    - npm ci --prefer-offline
   artifacts:
     expire_in: 1 hour
     paths:
       - node_modules/
 
-validate:
+lint:
   stage: validate
   needs:
     - install
   script:
     - npm run lint
+
+validate_content:
+  stage: validate
+  needs:
+    - install
+  script:
     - npm run validate:content
 
 build:
   stage: build
   needs:
     - install
-    - validate
+    - lint
+    - validate_content
   script:
     - npm run build
   artifacts:
@@ -44,15 +82,18 @@ build:
     paths:
       - dist/
 
+# GitLab Pages job. The `publish:` keyword (GitLab 16.1+) lets us serve
+# straight from Astro's `dist/` output without the legacy `mv dist public`
+# dance, which keeps the source `public/` folder (favicon, logo) intact.
 pages:
   stage: deploy
   needs:
     - build
   script:
-    - rm -rf public
-    - cp -r dist public
+    - echo "Publishing GitLab Pages from dist/"
+  publish: dist
   artifacts:
     paths:
-      - public
+      - dist/
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH

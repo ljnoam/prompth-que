@@ -1,5 +1,4 @@
-import { parseDocument } from 'yaml';
-import { collectionSchema, reuseAssetSchema, roleSchema } from '../../schemas/content';
+import { getCollection as getAstroCollection } from 'astro:content';
 import type {
   CatalogCollection,
   CatalogContent,
@@ -8,16 +7,6 @@ import type {
   ExploreItem,
   TaxonomyEntry
 } from '../types/content';
-
-interface RawContentFile {
-  sourcePath: string;
-  markdown: string;
-}
-
-interface ParsedMarkdown {
-  frontmatter: unknown;
-  body: string;
-}
 
 type TaxonomyField =
   | 'roles'
@@ -28,13 +17,9 @@ type TaxonomyField =
   | 'relatedTools'
   | 'relatedBusinessAreas';
 
-const markdownModules = import.meta.glob<string>('../../content/**/*.{md,mdx}', {
-  eager: true,
-  import: 'default',
-  query: '?raw'
-});
+type ContentEntry = Awaited<ReturnType<typeof getAstroCollection>>[number];
 
-const frontmatterPattern = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
+const assetCollectionNames = ['prompts', 'rules', 'skills'] as const;
 
 export const toKebabId = (value: string): string =>
   value
@@ -45,32 +30,9 @@ export const toKebabId = (value: string): string =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
 
-const getSlugFromPath = (sourcePath: string): string => {
-  const filename = sourcePath.split(/[\\/]/).pop() ?? sourcePath;
-  return filename.replace(/\.(md|mdx)$/i, '');
-};
-
-const parseMarkdownFile = ({ sourcePath, markdown }: RawContentFile): ParsedMarkdown => {
-  const match = frontmatterPattern.exec(markdown);
-
-  if (!match) {
-    throw new Error(`${sourcePath}: missing YAML frontmatter block.`);
-  }
-
-  const document = parseDocument(match[1]);
-
-  if (document.errors.length > 0) {
-    const details = document.errors.map((error) => error.message).join('; ');
-    throw new Error(`${sourcePath}: invalid YAML frontmatter. ${details}`);
-  }
-
-  return {
-    frontmatter: document.toJSON(),
-    body: markdown.slice(match[0].length).trim()
-  };
-};
-
 const normalizeValues = (values: string[]): string[] => values.map(toKebabId).filter(Boolean);
+
+const createSourcePath = (collection: string, id: string): string => `content/${collection}/${id}.md`;
 
 const createTaxonomyEntries = (contents: CatalogContent[], fields: TaxonomyField[]): TaxonomyEntry[] => {
   const entries = new Map<string, TaxonomyEntry>();
@@ -103,102 +65,72 @@ const createTaxonomyEntries = (contents: CatalogContent[], fields: TaxonomyField
   return [...entries.values()].sort((first, second) => first.label.localeCompare(second.label));
 };
 
-const rawFiles: RawContentFile[] = Object.entries(markdownModules).map(([sourcePath, markdown]) => ({
-  sourcePath,
-  markdown
-}));
+const assetEntries = (
+  await Promise.all(assetCollectionNames.map((collectionName) => getAstroCollection(collectionName)))
+).flat();
+const roleEntries = await getAstroCollection('roles');
+const collectionEntries = await getAstroCollection('collections');
 
-const assets = rawFiles.flatMap((file): CatalogItem[] => {
-  if (!file.sourcePath.includes('/prompts/') && !file.sourcePath.includes('/rules/') && !file.sourcePath.includes('/skills/')) {
-    return [];
-  }
+const entryByContentId = new Map<string, ContentEntry>();
 
-  const parsed = parseMarkdownFile(file);
-  const result = reuseAssetSchema.safeParse(parsed.frontmatter);
+const assets = assetEntries.map((entry): CatalogItem => {
+  entryByContentId.set(entry.data.id, entry);
 
-  if (!result.success) {
-    throw new Error(`${file.sourcePath}: ${result.error.issues.map((issue) => issue.message).join('; ')}`);
-  }
-
-  return [
-    {
-      ...result.data,
-      contentKind: 'asset',
-      body: parsed.body,
-      sourcePath: file.sourcePath,
-      slug: getSlugFromPath(file.sourcePath),
-      roleIds: normalizeValues(result.data.roles),
-      toolIds: normalizeValues(result.data.tools),
-      domainIds: normalizeValues(result.data.domains),
-      businessAreaIds: normalizeValues(result.data.businessAreas),
-      tagIds: normalizeValues(result.data.tags)
-    }
-  ];
+  return {
+    ...entry.data,
+    contentKind: 'asset',
+    body: entry.body ?? '',
+    sourcePath: createSourcePath(entry.collection, entry.id),
+    slug: entry.id,
+    roleIds: normalizeValues(entry.data.roles),
+    toolIds: normalizeValues(entry.data.tools),
+    domainIds: normalizeValues(entry.data.domains),
+    businessAreaIds: normalizeValues(entry.data.businessAreas),
+    tagIds: normalizeValues(entry.data.tags)
+  };
 });
 
-const roles = rawFiles.flatMap((file): CatalogRole[] => {
-  if (!file.sourcePath.includes('/roles/')) {
-    return [];
-  }
+const roles = roleEntries.map((entry): CatalogRole => {
+  entryByContentId.set(entry.data.id, entry);
 
-  const parsed = parseMarkdownFile(file);
-  const result = roleSchema.safeParse(parsed.frontmatter);
-
-  if (!result.success) {
-    throw new Error(`${file.sourcePath}: ${result.error.issues.map((issue) => issue.message).join('; ')}`);
-  }
-
-  return [
-    {
-      ...result.data,
-      contentKind: 'role',
-      body: parsed.body,
-      sourcePath: file.sourcePath,
-      slug: getSlugFromPath(file.sourcePath),
-      tagIds: normalizeValues(result.data.tags),
-      relatedToolIds: normalizeValues(result.data.relatedTools),
-      relatedBusinessAreaIds: normalizeValues(result.data.relatedBusinessAreas)
-    }
-  ];
+  return {
+    ...entry.data,
+    contentKind: 'role',
+    body: entry.body ?? '',
+    sourcePath: createSourcePath(entry.collection, entry.id),
+    slug: entry.id,
+    tagIds: normalizeValues(entry.data.tags),
+    relatedToolIds: normalizeValues(entry.data.relatedTools),
+    relatedBusinessAreaIds: normalizeValues(entry.data.relatedBusinessAreas)
+  };
 });
 
-const collections = rawFiles.flatMap((file): CatalogCollection[] => {
-  if (!file.sourcePath.includes('/collections/')) {
-    return [];
-  }
+const catalogCollections = collectionEntries.map((entry): CatalogCollection => {
+  entryByContentId.set(entry.data.id, entry);
 
-  const parsed = parseMarkdownFile(file);
-  const result = collectionSchema.safeParse(parsed.frontmatter);
-
-  if (!result.success) {
-    throw new Error(`${file.sourcePath}: ${result.error.issues.map((issue) => issue.message).join('; ')}`);
-  }
-
-  return [
-    {
-      ...result.data,
-      contentKind: 'collection',
-      body: parsed.body,
-      sourcePath: file.sourcePath,
-      slug: getSlugFromPath(file.sourcePath),
-      roleIds: normalizeValues(result.data.roles),
-      toolIds: normalizeValues(result.data.tools),
-      domainIds: normalizeValues(result.data.domains),
-      businessAreaIds: normalizeValues(result.data.businessAreas),
-      tagIds: normalizeValues(result.data.tags)
-    }
-  ];
+  return {
+    ...entry.data,
+    contentKind: 'collection',
+    body: entry.body ?? '',
+    sourcePath: createSourcePath(entry.collection, entry.id),
+    slug: entry.id,
+    roleIds: normalizeValues(entry.data.roles),
+    toolIds: normalizeValues(entry.data.tools),
+    domainIds: normalizeValues(entry.data.domains),
+    businessAreaIds: normalizeValues(entry.data.businessAreas),
+    tagIds: normalizeValues(entry.data.tags)
+  };
 });
 
-const allContent: CatalogContent[] = [...assets, ...roles, ...collections];
+const allContent: CatalogContent[] = [...assets, ...roles, ...catalogCollections];
 const itemById = new Map(assets.map((item) => [item.id, item]));
 const roleById = new Map(roles.map((role) => [role.id, role]));
-const collectionById = new Map(collections.map((collection) => [collection.id, collection]));
+const collectionById = new Map(catalogCollections.map((collection) => [collection.id, collection]));
 const contentById = new Map(allContent.map((content) => [content.id, content]));
 
 const exploreItems: ExploreItem[] = [
   ...assets.map((item): ExploreItem => ({ ...item })),
-  ...collections.map(
+  ...catalogCollections.map(
     (collection): ExploreItem => ({
       ...collection,
       type: 'collection'
@@ -216,8 +148,9 @@ export const getItemById = (id: string): CatalogItem | undefined => itemById.get
 
 export const getExploreItemById = (id: string): ExploreItem | undefined => exploreItemById.get(toKebabId(id));
 
-export const getItemsByType = (type: CatalogItem['type']): CatalogItem[] =>
-  assets.filter((item) => item.type === type);
+export const getExploreEntryById = (id: string): ContentEntry | undefined => entryByContentId.get(toKebabId(id));
+
+export const getItemsByType = (type: CatalogItem['type']): CatalogItem[] => assets.filter((item) => item.type === type);
 
 export const getAllRoles = (): CatalogRole[] => [...roles];
 
@@ -232,7 +165,7 @@ export const getAllDomains = (): TaxonomyEntry[] => createTaxonomyEntries(allCon
 
 export const getAllTags = (): TaxonomyEntry[] => createTaxonomyEntries(allContent, ['tags']);
 
-export const getCollections = (): CatalogCollection[] => [...collections];
+export const getCollections = (): CatalogCollection[] => [...catalogCollections];
 
 export const getCollectionById = (id: string): CatalogCollection | undefined => collectionById.get(toKebabId(id));
 
@@ -266,7 +199,7 @@ export const getExploreItemsForBusinessArea = (areaId: string): ExploreItem[] =>
 
 export const getCollectionsForRole = (roleId: string): CatalogCollection[] => {
   const normalizedRoleId = toKebabId(roleId);
-  return collections.filter((collection) => collection.roleIds.includes(normalizedRoleId));
+  return catalogCollections.filter((collection) => collection.roleIds.includes(normalizedRoleId));
 };
 
 export const getItemsForRole = (roleId: string): CatalogItem[] => {

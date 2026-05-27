@@ -220,7 +220,8 @@ Open:
 The contribution builder supports:
 
 - choosing `prompt`, `rule`, `skill`, `role`, or `collection`
-- dynamic fields by type
+- type-specific guidance, field groups, and Markdown body templates
+- dynamic fields that match the selected Zod schema
 - client-side Zod validation
 - automatic kebab-case ID generation
 - Markdown preview
@@ -279,7 +280,18 @@ More details are in [docs/gitlab-oauth.md](docs/gitlab-oauth.md).
 
 ## Environment Variables
 
-GitLab integration is optional. The site builds without these values.
+All variables are public, build-time, and safe to expose. No secret is required.
+
+Site configuration (used by every deployment):
+
+```txt
+PUBLIC_SITE_URL=https://<group>.gitlab.io
+PUBLIC_SITE_BASE=/<project>/
+```
+
+Use `PUBLIC_SITE_BASE=/` when serving from a root domain (e.g. a custom Pages domain).
+
+GitLab integration (optional, enables `/contribute` merge requests):
 
 ```txt
 PUBLIC_GITLAB_BASE_URL=https://gitlab.com
@@ -288,7 +300,7 @@ PUBLIC_GITLAB_CLIENT_ID=<oauth-application-id>
 PUBLIC_GITLAB_REDIRECT_URI=http://localhost:4321/auth/callback/
 ```
 
-Do not commit `.env` files or secrets. The OAuth Client Secret is not needed and must not be exposed.
+Do not commit `.env` files. The OAuth Client Secret is not needed by the browser flow and must not be exposed.
 
 ## GitLab CI/CD and Pages
 
@@ -303,14 +315,16 @@ deploy
 
 Jobs:
 
-- `install`: runs `npm ci`
-- `validate`: runs linting and content validation
-- `build`: builds the Astro site into `dist/`
-- `pages`: publishes GitLab Pages from the built static site
+- `install`: runs `npm ci` with a cache keyed on `package-lock.json`
+- `lint` and `validate_content`: parallel validation jobs
+- `build`: runs `astro check && astro build` and produces `dist/`
+- `pages`: publishes GitLab Pages directly from `dist/` via `publish: dist` (GitLab 16.1+)
+
+Pipelines run on branch pushes and merge requests. Jobs declare `interruptible: true` so newer commits cancel older runs, and a `workflow:` rule prevents duplicate pipelines when a branch with an open MR is updated.
 
 The pipeline fails when content is invalid, IDs are duplicated, or a collection references a missing item.
 
-GitLab Pages publishes from the `public/` artifact. The CI job copies `dist/` to `public/` for deployment.
+Full deployment details, runner expectations, and base path setup are documented in [docs/ci-cd.md](docs/ci-cd.md).
 
 ## Naming Rules
 
@@ -360,4 +374,6 @@ deprecated  Retained for history but no longer recommended.
 - [CONTRIBUTING.md](CONTRIBUTING.md)
 - [docs/content-model.md](docs/content-model.md)
 - [docs/gitlab-oauth.md](docs/gitlab-oauth.md)
+- [docs/ci-cd.md](docs/ci-cd.md)
 - [docs/maintainers.md](docs/maintainers.md)
+- [docs/troubleshooting.md](docs/troubleshooting.md)

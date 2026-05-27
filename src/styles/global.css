@@ -5,14 +5,14 @@
 :root {
   color-scheme: dark;
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  background: #111713;
-  color: #f7f7f4;
+  background: #111111;
+  color: #ededed;
 }
 
 :root.dark {
   color-scheme: dark;
-  background: #111713;
-  color: #f7f7f4;
+  background: #111111;
+  color: #ededed;
 }
 
 html {
@@ -23,9 +23,7 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
-  background:
-    radial-gradient(circle at top left, rgb(76 155 128 / 0.14), transparent 28rem),
-    linear-gradient(180deg, #111713 0%, #171d1a 100%);
+  background: #111111;
 }
 
 a {
@@ -34,56 +32,65 @@ a {
 }
 
 ::selection {
-  background: rgb(35 118 92 / 0.18);
+  background: rgb(101 228 173 / 0.28);
 }
 
 :focus-visible {
-  outline: 3px solid #23765c;
+  outline: 2px solid #65e4ad;
   outline-offset: 3px;
 }
 
 @layer components {
   .field-input {
-    @apply mt-2 w-full rounded-md border border-ink-100 bg-white px-3 py-2 text-sm text-ink-900 shadow-sm transition placeholder:text-ink-700/60 hover:border-steel-100 focus:border-pine-700 focus:outline-none focus:ring-2 focus:ring-pine-100 dark:border-white/10 dark:bg-white/5 dark:text-ink-50 dark:placeholder:text-ink-100/50 dark:hover:border-white/20 dark:focus:border-pine-100 dark:focus:ring-pine-700/40;
+    @apply mt-2 w-full rounded-md border border-white/10 bg-white/[0.035] px-3 py-2 text-sm text-ink-900 shadow-sm transition placeholder:text-white/35 hover:bg-white/[0.055] focus:border-[#65e4ad] focus:outline-none focus:ring-2 focus:ring-[#65e4ad]/25;
   }
 
   .surface {
-    @apply border border-ink-100 bg-white shadow-sm dark:border-white/10 dark:bg-[#18211d];
+    @apply border border-white/10 bg-white/[0.035] shadow-sm;
   }
 
   .catalog-card {
-    @apply rounded-lg border border-ink-100 bg-white shadow-sm transition hover:-translate-y-0.5 hover:border-pine-100 hover:shadow-md dark:border-white/10 dark:bg-[#18211d] dark:hover:border-pine-600/60;
+    @apply rounded-lg border border-white/10 bg-white/[0.035] shadow-sm transition hover:bg-white/[0.065] hover:shadow-md;
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center rounded-md bg-pine-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-pine-600 disabled:cursor-not-allowed disabled:bg-ink-100 disabled:text-ink-700 dark:bg-pine-600 dark:hover:bg-pine-700;
+    @apply inline-flex items-center justify-center rounded-md border border-[#65e4ad]/40 bg-[#65e4ad] px-4 py-2.5 text-sm font-semibold text-black transition hover:bg-[#7ee7b7] disabled:cursor-not-allowed disabled:border-white/10 disabled:bg-white/10 disabled:text-white/35;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center rounded-md border border-ink-100 bg-white px-4 py-2.5 text-sm font-semibold text-ink-700 transition hover:border-steel-100 hover:text-ink-900 dark:border-white/10 dark:bg-white/[0.04] dark:text-ink-100 dark:hover:border-white/20 dark:hover:text-white;
+    @apply inline-flex items-center justify-center rounded-md border border-white/10 bg-white/[0.035] px-4 py-2.5 text-sm font-semibold text-white/85 transition hover:bg-white/[0.065] hover:text-white;
   }
 
   .muted-panel {
-    @apply rounded-lg border border-ink-100 bg-[#f5f8f6] p-5 dark:border-white/10 dark:bg-[#18211d];
+    @apply rounded-lg border border-white/10 bg-white/[0.035] p-5;
+  }
+
+  .eyebrow {
+    @apply text-[11px] font-medium uppercase tracking-[0.2em] text-white/50;
   }
 }
 
 :root .bg-white {
-  background-color: #18211d;
+  background-color: #171717;
 }
 
 :root .bg-white\/70,
 :root .bg-white\/40 {
-  background-color: rgb(255 255 255 / 0.03);
+  background-color: rgb(255 255 255 / 0.035);
 }
 
 :root .bg-ink-50 {
-  background-color: #18211d;
+  background-color: #171717;
 }
 
 :root .bg-steel-50,
 :root .bg-pine-50 {
-  background-color: rgb(255 255 255 / 0.05);
+  background-color: rgb(255 255 255 / 0.04);
+}
+
+:root .bg-pine-700,
+:root .bg-pine-600 {
+  background-color: #65e4ad;
 }
 
 :root .bg-sky-50 {
@@ -107,17 +114,22 @@ a {
 }
 
 :root .text-ink-900 {
-  color: #f7f7f4;
+  color: #ededed;
 }
 
 :root .text-ink-800,
 :root .text-ink-700 {
-  color: #d7ddd4;
+  color: rgb(237 237 237 / 0.68);
 }
 
 :root .text-pine-700,
+:root .text-pine-600,
+:root .text-pine-100 {
+  color: #65e4ad;
+}
+
 :root .text-steel-700 {
-  color: #9ee0c2;
+  color: rgb(237 237 237 / 0.68);
 }
 
 :root .text-red-700 {
@@ -146,11 +158,13 @@ a {
 
 :root .border-ink-100,
 :root .border-steel-100 {
-  border-color: rgb(255 255 255 / 0.12);
+  border-color: rgb(255 255 255 / 0.1);
 }
 
-:root .border-pine-100 {
-  border-color: rgb(76 195 154 / 0.35);
+:root .border-pine-100,
+:root .border-pine-600\/40,
+:root .border-pine-700\/40 {
+  border-color: rgb(101 228 173 / 0.4);
 }
 
 :root .border-sky-200 {
@@ -175,19 +189,19 @@ a {
 
 :root .shadow-sm,
 :root .shadow-md {
-  box-shadow: 0 12px 32px rgb(0 0 0 / 0.22);
+  box-shadow: 0 18px 42px rgb(0 0 0 / 0.28);
 }
 
 select,
 select option,
 select optgroup {
-  background: #18211d;
-  color: #f7f7f4;
+  background: #171717;
+  color: #ededed;
 }
 
 select option:checked {
-  background: #23765c;
-  color: #ffffff;
+  background: #65e4ad;
+  color: #0a0a0a;
 }
 
 input,
@@ -197,24 +211,24 @@ select {
 }
 
 :root.dark .bg-ink-50 {
-  background-color: #18211d;
+  background-color: #171717;
 }
 
 :root.dark .text-ink-900 {
-  color: #f7f7f4;
+  color: #ededed;
 }
 
 :root.dark .text-ink-800,
 :root.dark .text-ink-700 {
-  color: #d7ddd4;
+  color: rgb(237 237 237 / 0.68);
 }
 
 :root.dark .border-ink-100,
 :root.dark .border-steel-100 {
-  border-color: rgb(255 255 255 / 0.12);
+  border-color: rgb(255 255 255 / 0.1);
 }
 
 :root.dark .shadow-sm,
 :root.dark .shadow-md {
-  box-shadow: 0 12px 32px rgb(0 0 0 / 0.22);
+  box-shadow: 0 18px 42px rgb(0 0 0 / 0.28);
 }

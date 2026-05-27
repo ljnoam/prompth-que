@@ -1,0 +1,29 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { getCollection, render } from 'astro:content';
+
+export const getStaticPaths = async () => {
+  const docs = await getCollection('docs');
+
+  return docs.map((doc) => ({
+    params: { slug: doc.id },
+    props: { doc }
+  }));
+};
+
+const { doc } = Astro.props;
+const { Content, headings } = await render(doc);
+const title = headings[0]?.text ?? doc.id;
+---
+
+<BaseLayout title={`${title} | AI Reuse Library`} description={`Documentation for ${title}.`}>
+  <article class="w-full px-6 py-10 lg:px-8">
+    <div class="surface max-w-4xl rounded-lg p-6 lg:p-8">
+      <div
+        class="space-y-5 text-base leading-7 text-ink-700 [&_a]:font-semibold [&_a]:text-[#65e4ad] [&_code]:rounded [&_code]:bg-white/10 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-sm [&_h1]:text-3xl [&_h1]:font-semibold [&_h1]:text-ink-900 [&_h2]:pt-4 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-ink-900 [&_h3]:pt-2 [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:text-ink-900 [&_li]:ml-5 [&_li]:list-disc [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:border [&_pre]:border-white/10 [&_pre]:bg-black/20 [&_pre]:p-4 [&_pre_code]:bg-transparent [&_pre_code]:p-0"
+      >
+        <Content />
+      </div>
+    </div>
+  </article>
+</BaseLayout>

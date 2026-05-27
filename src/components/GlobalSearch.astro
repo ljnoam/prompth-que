@@ -1,0 +1,322 @@
+---
+import { getAllExploreItems } from '@lib/content';
+
+const searchRecords = getAllExploreItems().map((item) => ({
+  id: item.id,
+  href: `/items/${item.id}/`,
+  title: item.title,
+  summary: item.summary,
+  type: item.type,
+  maturity: item.maturity,
+  tags: item.tags,
+  roles: item.roles,
+  tools: item.tools,
+  domains: item.domains,
+  businessAreas: item.businessAreas,
+  body: item.body
+}));
+---
+
+<div class="fixed inset-0 z-[70] hidden bg-black/70 px-4 py-6 backdrop-blur-md sm:py-16" data-command-search-overlay>
+  <div
+    class="mx-auto flex max-h-full w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-white/10 bg-[#171717]/95 shadow-2xl shadow-black/50"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="command-search-title"
+  >
+    <div class="border-b border-white/10 bg-white/[0.025] p-4">
+      <label class="sr-only" for="command-search-input" id="command-search-title">Search catalog</label>
+      <div class="group flex items-center gap-3 rounded-lg border border-white/10 bg-black/25 px-3.5 py-3 shadow-inner transition focus-within:border-[#65e4ad]/45 focus-within:bg-black/35 focus-within:ring-4 focus-within:ring-[#65e4ad]/10">
+        <span class="text-[#65e4ad]" aria-hidden="true">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none">
+            <path d="m21 21-4.35-4.35m1.35-5.65a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </span>
+        <input
+          class="min-w-0 flex-1 border-0 bg-transparent p-0 text-base text-white outline-none ring-0 placeholder:text-white/35 focus:border-0 focus:outline-none focus:ring-0"
+          id="command-search-input"
+          data-command-search-input
+          type="search"
+          role="combobox"
+          aria-expanded="true"
+          aria-controls="command-search-results"
+          placeholder="Search prompts, rules, skills, collections..."
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button
+          class="rounded-md border border-white/10 bg-white/[0.035] px-2 py-1 text-xs font-semibold text-white/55 transition hover:bg-white/[0.07] hover:text-white"
+          data-command-search-close
+          type="button"
+        >
+          Esc
+        </button>
+      </div>
+    </div>
+
+    <div class="min-h-64 overflow-y-auto p-2.5" id="command-search-results" data-command-search-results role="listbox"></div>
+  </div>
+</div>
+
+<script is:inline type="application/json" id="global-search-data" set:html={JSON.stringify(searchRecords)} />
+<script>
+  import Fuse from 'fuse.js';
+
+  interface SearchRecord {
+    id: string;
+    href: string;
+    title: string;
+    summary: string;
+    type: string;
+    maturity: string;
+    tags: string[];
+    roles: string[];
+    tools: string[];
+    domains: string[];
+    businessAreas: string[];
+    body: string;
+  }
+
+  interface ViewHistoryRecord {
+    id: string;
+    href: string;
+    title: string;
+    summary: string;
+    type: string;
+  }
+
+  const dataElement = document.querySelector<HTMLScriptElement>('#global-search-data');
+  const overlay = document.querySelector<HTMLElement>('[data-command-search-overlay]');
+  const input = document.querySelector<HTMLInputElement>('[data-command-search-input]');
+  const results = document.querySelector<HTMLElement>('[data-command-search-results]');
+  const closeButton = document.querySelector<HTMLButtonElement>('[data-command-search-close]');
+  const records = JSON.parse(dataElement?.textContent ?? '[]') as SearchRecord[];
+  const viewHistoryStorageKey = 'promptHub:viewHistory';
+  let activeResultIndex = 0;
+  const fuse = new Fuse(records, {
+    includeScore: true,
+    threshold: 0.35,
+    ignoreLocation: true,
+    keys: [
+      { name: 'title', weight: 3 },
+      { name: 'summary', weight: 2 },
+      { name: 'tags', weight: 1.6 },
+      { name: 'roles', weight: 1.4 },
+      { name: 'tools', weight: 1.4 },
+      { name: 'domains', weight: 1 },
+      { name: 'businessAreas', weight: 1 },
+      { name: 'body', weight: 0.8 }
+    ]
+  });
+
+  const clearResults = (): void => {
+    if (results) {
+      results.textContent = '';
+    }
+  };
+
+  const createEmptyState = (message: string): HTMLElement => {
+    const element = document.createElement('p');
+    element.className = 'px-3 py-8 text-center text-sm text-white/45';
+    element.textContent = message;
+    return element;
+  };
+
+  const createSectionLabel = (label: string): HTMLElement => {
+    const element = document.createElement('p');
+    element.className = 'px-3.5 pb-2 pt-1 text-[11px] font-medium uppercase tracking-[0.2em] text-white/40';
+    element.textContent = label;
+    return element;
+  };
+
+  const readViewHistory = (): SearchRecord[] => {
+    try {
+      const parsed = JSON.parse(window.localStorage.getItem(viewHistoryStorageKey) ?? '[]') as ViewHistoryRecord[];
+
+      if (!Array.isArray(parsed)) {
+        return [];
+      }
+
+      return parsed
+        .filter((record) => ['prompt', 'rule'].includes(record.type))
+        .slice(0, 3)
+        .map((record) => ({
+          ...record,
+          maturity: '',
+          tags: [],
+          roles: [],
+          tools: [],
+          domains: [],
+          businessAreas: [],
+          body: ''
+        }));
+    } catch {
+      return [];
+    }
+  };
+
+  const getResultLinks = (): HTMLAnchorElement[] =>
+    results ? [...results.querySelectorAll<HTMLAnchorElement>('[data-command-search-result]')] : [];
+
+  const setActiveResult = (index: number): void => {
+    const links = getResultLinks();
+
+    if (!input) {
+      return;
+    }
+
+    if (links.length === 0) {
+      activeResultIndex = 0;
+      input.removeAttribute('aria-activedescendant');
+      return;
+    }
+
+    activeResultIndex = (index + links.length) % links.length;
+
+    links.forEach((link, linkIndex) => {
+      const isActive = linkIndex === activeResultIndex;
+      link.setAttribute('aria-selected', String(isActive));
+      link.classList.toggle('border-[#65e4ad]/30', isActive);
+      link.classList.toggle('bg-[#65e4ad]/10', isActive);
+    });
+
+    const activeLink = links[activeResultIndex];
+    if (!activeLink) {
+      return;
+    }
+
+    input.setAttribute('aria-activedescendant', activeLink.id);
+    activeLink.scrollIntoView({ block: 'nearest' });
+  };
+
+  const renderRecord = (record: SearchRecord, index: number): HTMLAnchorElement => {
+    const link = document.createElement('a');
+    link.className = 'block rounded-lg border border-transparent px-3.5 py-3 transition hover:border-white/10 hover:bg-white/[0.055] focus:bg-white/[0.055] focus:outline-none focus:ring-2 focus:ring-[#65e4ad]/25';
+    link.href = record.href;
+    link.id = `command-search-result-${index}`;
+    link.dataset.commandSearchResult = 'true';
+    link.role = 'option';
+    link.setAttribute('aria-selected', 'false');
+
+    const header = document.createElement('div');
+    header.className = 'flex items-start justify-between gap-4';
+
+    const title = document.createElement('p');
+    title.className = 'text-sm font-semibold text-white';
+    title.textContent = record.title;
+
+    const type = document.createElement('span');
+    type.className = 'rounded-md border border-white/10 bg-white/[0.05] px-2 py-1 text-xs font-semibold text-white/60';
+    type.textContent = record.type;
+
+    header.append(title, type);
+
+    const summary = document.createElement('p');
+    summary.className = 'mt-1 line-clamp-2 text-sm leading-6 text-ink-700';
+    summary.textContent = record.summary;
+
+    const meta = document.createElement('p');
+    meta.className = 'mt-2 truncate text-xs font-medium text-white/45';
+    meta.textContent = [...record.tools, ...record.tags].slice(0, 5).join(' / ') || record.maturity || record.type;
+
+    link.append(header, summary, meta);
+    return link;
+  };
+
+  const renderResults = (): void => {
+    clearResults();
+
+    if (!results || !input) {
+      return;
+    }
+
+    const query = input.value.trim();
+    const historyMatches = query ? [] : readViewHistory();
+    const matches = query ? fuse.search(query).map((result) => result.item) : historyMatches.length > 0 ? historyMatches : records.slice(0, 6);
+
+    if (matches.length === 0) {
+      results.append(createEmptyState('No matching content.'));
+      setActiveResult(0);
+      return;
+    }
+
+    if (!query && historyMatches.length > 0) {
+      results.append(createSectionLabel('Recently viewed'));
+    }
+
+    for (const [index, record] of matches.slice(0, 8).entries()) {
+      results.append(renderRecord(record, index));
+    }
+
+    setActiveResult(0);
+  };
+
+  const openSearch = (): void => {
+    if (!overlay || !input) {
+      return;
+    }
+
+    overlay.classList.remove('hidden');
+    document.documentElement.classList.add('overflow-hidden');
+    input.value = '';
+    renderResults();
+    window.setTimeout(() => input.focus(), 0);
+  };
+
+  const closeSearch = (): void => {
+    overlay?.classList.add('hidden');
+    document.documentElement.classList.remove('overflow-hidden');
+  };
+
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-open-command-search]')) {
+    button.addEventListener('click', openSearch);
+  }
+
+  input?.addEventListener('input', renderResults);
+  input?.addEventListener('keydown', (event) => {
+    if (overlay?.classList.contains('hidden')) {
+      return;
+    }
+
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setActiveResult(activeResultIndex + 1);
+      return;
+    }
+
+    if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setActiveResult(activeResultIndex - 1);
+      return;
+    }
+
+    if (event.key === 'Enter') {
+      const activeLink = getResultLinks()[activeResultIndex];
+
+      if (!activeLink) {
+        return;
+      }
+
+      event.preventDefault();
+      window.location.href = activeLink.href;
+    }
+  });
+  closeButton?.addEventListener('click', closeSearch);
+  overlay?.addEventListener('click', (event) => {
+    if (event.target === overlay) {
+      closeSearch();
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      openSearch();
+      return;
+    }
+
+    if (event.key === 'Escape' && !overlay?.classList.contains('hidden')) {
+      closeSearch();
+    }
+  });
+</script>

@@ -16,11 +16,11 @@ const { collection, itemCount = collection.items.length } = Astro.props;
     <Badge label={collection.maturity} tone="maturity" />
   </div>
   <h2 class="mt-4 text-lg font-semibold text-ink-900">
-    <a class="transition hover:text-pine-700" href={`/collections/${collection.id}/`}>{collection.title}</a>
+    <a class="transition hover:text-[#65e4ad]" href={`/collections/${collection.id}/`}>{collection.title}</a>
   </h2>
   <p class="mt-2 text-sm leading-6 text-ink-700">{collection.summary}</p>
   <div class="mt-4 flex flex-wrap gap-2">
-    {collection.roles.map((role) => <Badge label={role} />)}
+    {collection.roles.map((role) => <Badge label={role} tone="role" />)}
   </div>
   <p class="mt-4 text-sm font-semibold text-ink-700">
     {itemCount} {itemCount === 1 ? 'item' : 'items'}

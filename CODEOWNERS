@@ -1,5 +1,9 @@
-# Example CODEOWNERS file.
-# Replace these groups or users with the maintainers for your GitLab project.
+# CODEOWNERS for the AI Reuse Library.
+#
+# Replace the placeholder groups below with the actual GitLab groups or
+# users that should review changes in your instance. GitLab enforces
+# these rules only when "Required approval from code owners" is enabled
+# in Settings > Repository > Protected branches.
 
 * @ai-reuse-library/maintainers
 

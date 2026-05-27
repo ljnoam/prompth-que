@@ -33,9 +33,9 @@ const searchRecords = items.map((item) => ({
 ---
 
 <BaseLayout title="Explore | AI Reuse Library" description="Search and filter reusable AI assets.">
-  <section class="border-b border-ink-100 bg-white/70 dark:border-white/10 dark:bg-white/[0.03]">
-    <div class="mx-auto max-w-6xl px-5 py-10">
-      <p class="text-sm font-semibold uppercase tracking-wide text-pine-700">Catalog</p>
+  <section class="border-b border-white/10 bg-white/[0.025]">
+    <div class="w-full px-6 py-10 lg:px-8">
+      <p class="eyebrow">Catalog</p>
       <div class="mt-3 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
           <h1 class="text-3xl font-semibold text-ink-900">Explore</h1>
@@ -43,12 +43,12 @@ const searchRecords = items.map((item) => ({
             Search and filter prompts, rules, skills, and collections by the dimensions used by the catalog.
           </p>
         </div>
-        <p class="rounded-md border border-ink-100 bg-white px-3 py-2 text-sm font-semibold text-ink-700 dark:border-white/10 dark:bg-white/5" id="result-count">{items.length} results</p>
+        <p class="rounded-md border border-white/10 bg-white/[0.035] px-3 py-2 text-sm font-semibold text-ink-700" id="result-count">{items.length} results</p>
       </div>
     </div>
   </section>
 
-  <section class="mx-auto grid max-w-6xl gap-6 px-5 py-8 lg:grid-cols-[18rem_1fr]">
+  <section class="w-full space-y-6 px-6 py-8 lg:px-8">
     <FilterPanel
       types={types}
       roles={roles}
@@ -62,7 +62,9 @@ const searchRecords = items.map((item) => ({
     <div>
       <SearchBar />
 
-      <div class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3" id="explore-results">
+      <div class="mt-4 hidden flex-wrap items-center gap-2" id="active-filter-pills" aria-live="polite"></div>
+
+      <div class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" id="explore-results">
         {items.map((item) => <ItemCard item={item} />)}
       </div>
 
@@ -82,8 +84,28 @@ const searchRecords = items.map((item) => ({
     const resultCount = document.querySelector('#result-count');
     const emptyState = document.querySelector('#empty-state');
     const resetButton = document.querySelector('#reset-filters');
+    const activeFilterPills = document.querySelector('#active-filter-pills');
     const filterControls = [...document.querySelectorAll('[data-filter]')];
     const cards = [...document.querySelectorAll('.explore-card')];
+    const filterLabels = {
+      type: 'Type',
+      role: 'Role',
+      tool: 'Tool',
+      businessArea: 'Business area',
+      domain: 'Domain',
+      tag: 'Tag',
+      maturity: 'Maturity'
+    };
+    const filterKeys = new Map([
+      ['type', 'type'],
+      ['role', 'role'],
+      ['tool', 'tool'],
+      ['businessArea', 'businessArea'],
+      ['business-area', 'businessArea'],
+      ['domain', 'domain'],
+      ['tag', 'tag'],
+      ['maturity', 'maturity']
+    ]);
 
     const normalize = (value) =>
       String(value ?? '')
@@ -108,6 +130,11 @@ const searchRecords = items.map((item) => ({
 
     const hasToken = (value, token) => !token || String(value ?? '').split(' ').includes(token);
 
+    const getSelectedFilterLabel = (control) => {
+      const selectedText = control.selectedOptions?.[0]?.textContent ?? control.value;
+      return selectedText.replace(/\s+\(\d+\)$/, '').trim();
+    };
+
     const getFilters = () => {
       const filters = {
         type: '',
@@ -130,6 +157,56 @@ const searchRecords = items.map((item) => ({
       }
 
       return filters;
+    };
+
+    const clearAllFilters = () => {
+      if (searchInput) {
+        searchInput.value = '';
+      }
+
+      for (const control of filterControls) {
+        control.value = '';
+        control.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+
+      updateResults();
+    };
+
+    const updateActiveFilterPills = (filters) => {
+      if (!activeFilterPills) {
+        return;
+      }
+
+      activeFilterPills.textContent = '';
+      const activeControls = filterControls.filter((control) => filters[control.dataset.filter]);
+
+      if (activeControls.length === 0) {
+        activeFilterPills.classList.add('hidden');
+        activeFilterPills.classList.remove('flex');
+        return;
+      }
+
+      activeFilterPills.classList.remove('hidden');
+      activeFilterPills.classList.add('flex');
+
+      for (const control of activeControls) {
+        const filterKey = control.dataset.filter;
+        const pill = document.createElement('button');
+        pill.className =
+          'inline-flex items-center gap-2 rounded-full border border-[#65e4ad]/25 bg-[#65e4ad]/10 px-3 py-1.5 text-xs font-semibold text-[#65e4ad] transition hover:border-[#65e4ad]/45 hover:bg-[#65e4ad]/15';
+        pill.type = 'button';
+        pill.dataset.clearFilter = filterKey;
+        pill.textContent = `${filterLabels[filterKey] ?? filterKey}: ${getSelectedFilterLabel(control)} x`;
+        activeFilterPills.append(pill);
+      }
+
+      const clearAll = document.createElement('button');
+      clearAll.className =
+        'inline-flex items-center rounded-full border border-white/10 bg-white/[0.035] px-3 py-1.5 text-xs font-semibold text-white/60 transition hover:bg-white/[0.06] hover:text-white';
+      clearAll.type = 'button';
+      clearAll.dataset.clearAllFilters = 'true';
+      clearAll.textContent = 'Clear all';
+      activeFilterPills.append(clearAll);
     };
 
     const getSearchOrder = (query) => {
@@ -177,6 +254,27 @@ const searchRecords = items.map((item) => ({
       if (emptyState) {
         emptyState.hidden = visibleCount > 0;
       }
+
+      updateActiveFilterPills(filters);
+    };
+
+    const applyQueryFilters = () => {
+      const params = new URLSearchParams(window.location.search);
+
+      for (const [queryKey, filterKey] of filterKeys) {
+        const value = params.get(queryKey);
+
+        if (!value) {
+          continue;
+        }
+
+        const control = filterControls.find((item) => item.dataset.filter === filterKey);
+
+        if (control && [...control.options].some((option) => option.value === value)) {
+          control.value = value;
+          control.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      }
     };
 
     searchInput?.addEventListener('input', updateResults);
@@ -185,18 +283,33 @@ const searchRecords = items.map((item) => ({
       control.addEventListener('change', updateResults);
     }
 
-    resetButton?.addEventListener('click', () => {
-      if (searchInput) {
-        searchInput.value = '';
+    resetButton?.addEventListener('click', clearAllFilters);
+
+    activeFilterPills?.addEventListener('click', (event) => {
+      const target = event.target;
+
+      if (!(target instanceof HTMLElement)) {
+        return;
       }
 
-      for (const control of filterControls) {
-        control.value = '';
+      if (target.dataset.clearAllFilters) {
+        clearAllFilters();
+        return;
       }
 
+      const filterKey = target.dataset.clearFilter;
+      const control = filterControls.find((item) => item.dataset.filter === filterKey);
+
+      if (!control) {
+        return;
+      }
+
+      control.value = '';
+      control.dispatchEvent(new Event('change', { bubbles: true }));
       updateResults();
     });
 
+    applyQueryFilters();
     updateResults();
   </script>
 </BaseLayout>

@@ -1,0 +1,412 @@
+---
+import { isGitLabAuthConfigured } from '@lib/config';
+import { getAllExploreItems, getAllTools } from '@lib/content';
+import { mainNavigation } from '@lib/navigation';
+
+const currentPath = Astro.url.pathname;
+const configured = isGitLabAuthConfigured();
+const primaryLabels = new Set(['Explore', 'Collections', 'Contribute']);
+const primaryNavigation = mainNavigation.filter((item) => primaryLabels.has(item.label));
+const browseNavigation = mainNavigation.filter((item) => !primaryLabels.has(item.label));
+const typeShortcuts = [
+  { label: 'Prompts', href: '/explore/?type=prompt' },
+  { label: 'Rules', href: '/explore/?type=rule' },
+  { label: 'Skills', href: '/explore/?type=skill' }
+];
+const toolShortcuts = getAllTools()
+  .filter((tool) => ['codex', 'gitlab'].includes(tool.id))
+  .slice(0, 3)
+  .map((tool) => ({ label: tool.label, href: `/explore/?tool=${tool.id}` }));
+const favoriteRecords = getAllExploreItems().map((item) => ({
+  id: item.id,
+  title: item.title,
+  type: item.type,
+  href: `/items/${item.id}/`
+}));
+
+const isActive = (href: string): boolean => {
+  const path = href.split('?')[0];
+  return currentPath === path || (path !== '/' && currentPath.startsWith(path));
+};
+---
+
+<aside class="z-50 border-b border-white/10 bg-[#1c1c1c]/95 shadow-sm backdrop-blur lg:fixed lg:inset-y-0 lg:left-0 lg:w-72 lg:border-b-0 lg:border-r">
+  <div class="flex min-h-full flex-col gap-6 px-4 py-5 lg:h-screen">
+    <div class="space-y-4">
+      <a href="/" class="block rounded-md py-1 transition hover:bg-white/[0.03]" aria-label="PromptHUB home">
+        <img
+          class="h-24 w-full object-contain object-left"
+          src="/logo.png"
+          alt="PromptHUB by Thales"
+          loading="eager"
+        />
+      </a>
+
+      <button
+        class="flex w-full items-center justify-between gap-3 rounded-md border border-white/10 bg-white/[0.04] px-3 py-2.5 text-left text-sm text-white/70 transition hover:border-white/15 hover:bg-white/[0.07] hover:text-white"
+        data-open-command-search
+        type="button"
+      >
+        <span>Search...</span>
+        <kbd class="rounded border border-white/10 bg-black/20 px-1.5 py-0.5 text-[0.7rem] font-semibold text-white/60">Ctrl K</kbd>
+      </button>
+    </div>
+
+    <nav class="flex-1 space-y-6 overflow-y-auto pr-1" aria-label="Primary navigation">
+      <div>
+        <p class="eyebrow px-2">Views</p>
+        <ul class="mt-2 space-y-1">
+          {
+            primaryNavigation.map((item) => (
+              <li>
+                <a
+                  class:list={[
+                    'flex items-center justify-between rounded-md px-3 py-2 text-sm font-medium text-white/75 transition hover:bg-white/[0.05] hover:text-white',
+                    isActive(item.href) ? 'bg-[#65e4ad]/10 text-white ring-1 ring-inset ring-[#65e4ad]/35' : ''
+                  ]}
+                  href={item.href}
+                >
+                  <span>{item.label}</span>
+                  {item.label === 'Contribute' && <span class="h-1.5 w-1.5 rounded-full bg-[#65e4ad]" aria-hidden="true" />}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+
+      <div>
+        <p class="eyebrow px-2">Browse</p>
+        <ul class="mt-2 space-y-1">
+          {
+            browseNavigation.map((item) => (
+              <li>
+                <a
+                  class:list={[
+                    'block rounded-md px-3 py-2 text-sm font-medium text-white/75 transition hover:bg-white/[0.05] hover:text-white',
+                    isActive(item.href) ? 'bg-white/[0.07] text-white' : ''
+                  ]}
+                  href={item.href}
+                >
+                  {item.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+
+      <div>
+        <p class="eyebrow px-2">Library</p>
+        <div class="mt-2 grid gap-2">
+          <div class="rounded-md border border-white/10 bg-white/[0.025] p-2">
+            <p class="px-1 text-[11px] font-medium uppercase tracking-[0.2em] text-white/60">By type</p>
+            <div class="mt-2 grid gap-1">
+              {
+                typeShortcuts.map((item) => (
+                  <a class="rounded px-2 py-1.5 text-sm text-white/75 transition hover:bg-white/[0.05] hover:text-white" href={item.href}>
+                    {item.label}
+                  </a>
+                ))
+              }
+            </div>
+          </div>
+
+          {
+            toolShortcuts.length > 0 && (
+              <div class="rounded-md border border-white/10 bg-white/[0.025] p-2">
+                <p class="px-1 text-[11px] font-medium uppercase tracking-[0.2em] text-white/60">By tool</p>
+                <div class="mt-2 grid gap-1">
+                  {toolShortcuts.map((item) => (
+                    <a class="rounded px-2 py-1.5 text-sm text-white/75 transition hover:bg-white/[0.05] hover:text-white" href={item.href}>
+                      {item.label}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )
+          }
+        </div>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between px-2">
+          <p class="eyebrow">Mes Favoris</p>
+          <span class="text-[11px] font-medium text-white/35" data-favorites-count></span>
+        </div>
+        <div class="mt-2 rounded-md border border-white/10 bg-white/[0.025] p-2">
+          <div class="grid gap-1" data-sidebar-favorites-list></div>
+          <p class="px-2 py-2 text-xs leading-5 text-white/45" data-sidebar-favorites-empty>
+            No favorites saved yet.
+          </p>
+        </div>
+      </div>
+    </nav>
+
+    <div class="space-y-3 border-t border-white/10 pt-4" data-sidebar-gitlab>
+      <div class="flex items-center gap-3">
+        <div class="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-md border border-white/10 bg-white/[0.05] text-xs font-semibold text-white/60">
+          <span data-sidebar-gitlab-fallback>GL</span>
+          <img class="h-full w-full object-cover" data-sidebar-gitlab-avatar alt="" hidden />
+          <span class="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border border-[#1c1c1c] bg-white/30" data-sidebar-gitlab-dot></span>
+        </div>
+        <div class="min-w-0 flex-1">
+          <p class="truncate text-sm font-semibold text-white" data-sidebar-gitlab-title>GitLab</p>
+          <p class="truncate text-xs text-white/60" data-sidebar-gitlab-message>
+            {configured ? 'Not connected' : 'OAuth not configured'}
+          </p>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button class="btn-primary px-3 py-2 text-xs" data-sidebar-gitlab-login type="button">Connect</button>
+        <button class="btn-secondary px-3 py-2 text-xs" data-sidebar-gitlab-logout type="button" hidden>Logout</button>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<script is:inline type="application/json" id="sidebar-favorite-records" set:html={JSON.stringify(favoriteRecords)} />
+<script>
+  import { getCurrentUser, getGitLabOAuthConfig, loginWithGitLab, logout } from '../lib/gitlabAuth';
+
+  interface FavoriteRecord {
+    id: string;
+    title: string;
+    type: string;
+    href: string;
+  }
+
+  const favoriteStorageKey = 'promptHub:favorites';
+  const favoriteRecordsElement = document.querySelector<HTMLScriptElement>('#sidebar-favorite-records');
+  const favoriteRecords = JSON.parse(favoriteRecordsElement?.textContent ?? '[]') as FavoriteRecord[];
+  const favoriteRecordById = new Map(favoriteRecords.map((record) => [record.id, record]));
+
+  const readFavorites = (): string[] => {
+    try {
+      const parsed = JSON.parse(window.localStorage.getItem(favoriteStorageKey) ?? '[]');
+      return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : [];
+    } catch {
+      return [];
+    }
+  };
+
+  const writeFavorites = (ids: string[]): void => {
+    try {
+      window.localStorage.setItem(favoriteStorageKey, JSON.stringify([...new Set(ids)]));
+      window.dispatchEvent(new CustomEvent('favorites-changed'));
+    } catch {
+      renderFavoriteButtons([]);
+    }
+  };
+
+  const renderFavoriteButtons = (favoriteIds: string[]): void => {
+    const favoriteSet = new Set(favoriteIds);
+
+    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-favorite-button]')) {
+      const id = button.dataset.favoriteId ?? '';
+      const isFavorite = favoriteSet.has(id);
+      button.setAttribute('aria-pressed', String(isFavorite));
+      button.setAttribute('aria-label', isFavorite ? 'Remove from favorites' : 'Add to favorites');
+      button.querySelector('path')?.setAttribute('fill', isFavorite ? 'currentColor' : 'none');
+    }
+  };
+
+  const renderSidebarFavorites = (): void => {
+    const favoriteIds = readFavorites().filter((id) => favoriteRecordById.has(id));
+    const list = document.querySelector<HTMLElement>('[data-sidebar-favorites-list]');
+    const empty = document.querySelector<HTMLElement>('[data-sidebar-favorites-empty]');
+    const count = document.querySelector<HTMLElement>('[data-favorites-count]');
+
+    renderFavoriteButtons(favoriteIds);
+
+    if (count) {
+      count.textContent = favoriteIds.length > 0 ? String(favoriteIds.length) : '';
+    }
+
+    if (!list || !empty) {
+      return;
+    }
+
+    list.textContent = '';
+    empty.hidden = favoriteIds.length > 0;
+
+    for (const id of favoriteIds.slice(0, 5)) {
+      const record = favoriteRecordById.get(id);
+
+      if (!record) {
+        continue;
+      }
+
+      const link = document.createElement('a');
+      link.className = 'rounded px-2 py-1.5 text-sm text-white/75 transition hover:bg-white/[0.05] hover:text-white';
+      link.href = record.href;
+      link.textContent = record.title;
+      list.append(link);
+    }
+  };
+
+  document.addEventListener('click', (event) => {
+    const target = event.target;
+
+    if (!(target instanceof Element)) {
+      return;
+    }
+
+    const button = target.closest<HTMLButtonElement>('[data-favorite-button]');
+
+    if (!button) {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    const id = button.dataset.favoriteId;
+
+    if (!id) {
+      return;
+    }
+
+    const favoriteIds = readFavorites();
+    const next = favoriteIds.includes(id) ? favoriteIds.filter((favoriteId) => favoriteId !== id) : [id, ...favoriteIds];
+    writeFavorites(next);
+  });
+
+  window.addEventListener('favorites-changed', renderSidebarFavorites);
+  document.addEventListener('DOMContentLoaded', renderSidebarFavorites);
+  document.addEventListener('astro:page-load', renderSidebarFavorites);
+  window.addEventListener('storage', (event) => {
+    if (event.key === favoriteStorageKey) {
+      renderSidebarFavorites();
+    }
+  });
+
+  const updateSidebarGitLab = async (): Promise<void> => {
+    const configured = Boolean(getGitLabOAuthConfig());
+    const title = document.querySelector<HTMLElement>('[data-sidebar-gitlab-title]');
+    const message = document.querySelector<HTMLElement>('[data-sidebar-gitlab-message]');
+    const dot = document.querySelector<HTMLElement>('[data-sidebar-gitlab-dot]');
+    const fallback = document.querySelector<HTMLElement>('[data-sidebar-gitlab-fallback]');
+    const avatar = document.querySelector<HTMLImageElement>('[data-sidebar-gitlab-avatar]');
+    const loginButton = document.querySelector<HTMLButtonElement>('[data-sidebar-gitlab-login]');
+    const logoutButton = document.querySelector<HTMLButtonElement>('[data-sidebar-gitlab-logout]');
+
+    if (!configured) {
+      if (message) {
+        message.textContent = 'OAuth not configured';
+      }
+
+      if (loginButton) {
+        loginButton.disabled = true;
+      }
+
+      if (logoutButton) {
+        logoutButton.hidden = true;
+      }
+
+      return;
+    }
+
+    const user = await getCurrentUser();
+
+    if (user) {
+      if (title) {
+        title.textContent = user.name;
+      }
+
+      if (message) {
+        message.textContent = `@${user.username}`;
+      }
+
+      if (dot) {
+        dot.className = 'absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border border-[#1c1c1c] bg-[#65e4ad]';
+      }
+
+      if (avatar && user.avatar_url) {
+        avatar.src = user.avatar_url;
+        avatar.hidden = false;
+      }
+
+      if (fallback) {
+        fallback.hidden = Boolean(user.avatar_url);
+      }
+
+      if (loginButton) {
+        loginButton.hidden = true;
+      }
+
+      if (logoutButton) {
+        logoutButton.hidden = false;
+      }
+    } else {
+      if (title) {
+        title.textContent = 'GitLab';
+      }
+
+      if (message) {
+        message.textContent = 'Not connected';
+      }
+
+      if (dot) {
+        dot.className = 'absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border border-[#1c1c1c] bg-white/30';
+      }
+
+      if (avatar) {
+        avatar.hidden = true;
+        avatar.removeAttribute('src');
+      }
+
+      if (fallback) {
+        fallback.hidden = false;
+      }
+
+      if (loginButton) {
+        loginButton.hidden = false;
+        loginButton.disabled = false;
+      }
+
+      if (logoutButton) {
+        logoutButton.hidden = true;
+      }
+    }
+  };
+
+  document.querySelector<HTMLButtonElement>('[data-sidebar-gitlab-login]')?.addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+
+    if (!(button instanceof HTMLButtonElement)) {
+      return;
+    }
+
+    try {
+      button.disabled = true;
+      await loginWithGitLab();
+    } catch (error) {
+      button.disabled = false;
+      window.alert(error instanceof Error ? error.message : 'GitLab login failed.');
+    }
+  });
+
+  document.querySelector<HTMLButtonElement>('[data-sidebar-gitlab-logout]')?.addEventListener('click', () => {
+    logout();
+    window.dispatchEvent(new CustomEvent('gitlab-auth-changed'));
+  });
+
+  window.addEventListener('gitlab-auth-changed', () => {
+    updateSidebarGitLab().catch((error: unknown) => {
+      const message = document.querySelector<HTMLElement>('[data-sidebar-gitlab-message]');
+      if (message) {
+        message.textContent = error instanceof Error ? error.message : 'GitLab status unavailable';
+      }
+    });
+  });
+
+  updateSidebarGitLab().catch((error: unknown) => {
+    const message = document.querySelector<HTMLElement>('[data-sidebar-gitlab-message]');
+    if (message) {
+      message.textContent = error instanceof Error ? error.message : 'GitLab status unavailable';
+    }
+  });
+
+  renderSidebarFavorites();
+</script>

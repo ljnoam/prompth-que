@@ -58,7 +58,21 @@ PUBLIC_GITLAB_CLIENT_ID=<oauth-application-id>
 PUBLIC_GITLAB_REDIRECT_URI=http://localhost:4321/auth/callback/
 ```
 
-For production, `PUBLIC_GITLAB_REDIRECT_URI` must match the deployed GitLab Pages callback URL.
+For production, `PUBLIC_GITLAB_REDIRECT_URI` must match the deployed GitLab Pages callback URL, including any base path (`PUBLIC_SITE_BASE`) and the trailing slash.
+
+GitLab Pages project site (sub-path):
+
+```txt
+PUBLIC_GITLAB_REDIRECT_URI=https://<group>.gitlab.io/<project>/auth/callback/
+```
+
+Custom domain at the root:
+
+```txt
+PUBLIC_GITLAB_REDIRECT_URI=https://prompthub.example.com/auth/callback/
+```
+
+The exact same URL must be registered as an allowed redirect URI in the GitLab OAuth application, otherwise GitLab returns `redirect_uri does not match`.
 
 ## Required Scopes
 

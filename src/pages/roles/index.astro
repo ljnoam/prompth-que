@@ -8,7 +8,7 @@ const roles = getAllRoles();
 ---
 
 <BaseLayout title="Roles | AI Reuse Library" description="Navigate reusable AI assets by role.">
-  <section class="mx-auto max-w-6xl px-5 py-12">
+  <section class="w-full px-6 py-12 lg:px-8">
     <SectionHeader
       eyebrow="Structured navigation"
       title="Roles"
@@ -25,6 +25,7 @@ const roles = getAllRoles();
             href={`/roles/${role.id}/`}
             countLabel={`${getExploreItemsForRole(role.id).length} linked items`}
             badges={role.relatedTools}
+            badgeTone="tool"
           />
         ))
       }

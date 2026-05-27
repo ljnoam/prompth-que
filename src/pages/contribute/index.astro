@@ -1,241 +1,388 @@
 ---
 import BaseLayout from '@layouts/BaseLayout.astro';
+import CustomSelect from '@components/CustomSelect.astro';
 import GitLabAuthStatus from '@components/GitLabAuthStatus.astro';
+import { getAllExploreItems, getAllRoles } from '@lib/content';
+
+type ContributionType = 'prompt' | 'rule' | 'skill' | 'role' | 'collection';
+
 const today = new Date().toISOString().slice(0, 10);
+const maturityOptions = [
+  { value: 'draft', label: 'draft' },
+  { value: 'reviewed', label: 'reviewed' },
+  { value: 'validated', label: 'validated' },
+  { value: 'deprecated', label: 'deprecated' }
+];
+
+const contentTypeCards: Array<{
+  type: ContributionType;
+  label: string;
+  summary: string;
+  useWhen: string;
+  requiredFields: string[];
+}> = [
+  {
+    type: 'prompt',
+    label: 'Prompt',
+    summary: 'Reusable instruction users can paste into an AI assistant.',
+    useWhen: 'Use for direct task instructions, review prompts, analysis prompts, or generation prompts.',
+    requiredFields: ['type', 'roles', 'tools', 'domains', 'businessAreas', 'maturity', 'author', 'version', 'dates', 'visibility']
+  },
+  {
+    type: 'rule',
+    label: 'Rule',
+    summary: 'Standard, constraint, checklist, or governance criterion.',
+    useWhen: 'Use for quality gates, review criteria, naming rules, or compliance expectations.',
+    requiredFields: ['type', 'roles', 'tools', 'domains', 'businessAreas', 'maturity', 'author', 'version', 'dates', 'visibility']
+  },
+  {
+    type: 'skill',
+    label: 'Skill',
+    summary: 'Repeatable workflow or operating pattern for AI-assisted work.',
+    useWhen: 'Use for procedures that combine context, steps, expected output, and verification.',
+    requiredFields: ['type', 'roles', 'tools', 'domains', 'businessAreas', 'maturity', 'author', 'version', 'dates', 'visibility']
+  },
+  {
+    type: 'role',
+    label: 'Role',
+    summary: 'User persona or responsibility area used for structured navigation.',
+    useWhen: 'Use when adding a new audience, job function, or contribution entry point.',
+    requiredFields: ['tags', 'relatedTools', 'relatedBusinessAreas']
+  },
+  {
+    type: 'collection',
+    label: 'Collection',
+    summary: 'Curated path grouping prompts, rules, and skills around a use case.',
+    useWhen: 'Use for guided kits, onboarding paths, delivery playbooks, or domain bundles.',
+    requiredFields: ['roles', 'tools', 'domains', 'businessAreas', 'tags', 'items', 'maturity']
+  }
+];
+
+const editableItems = [
+  ...getAllExploreItems().map((item) => ({
+    id: item.id,
+    title: item.title,
+    summary: item.summary,
+    type: item.type,
+    roles: item.roles,
+    tools: item.tools,
+    domains: item.domains,
+    businessAreas: item.businessAreas,
+    tags: item.tags,
+    maturity: item.maturity,
+    author: item.author,
+    version: item.version,
+    createdAt: item.createdAt,
+    updatedAt: item.updatedAt,
+    visibility: item.visibility,
+    relatedItems: item.relatedItems,
+    items: 'items' in item && Array.isArray(item.items) ? item.items : undefined,
+    body: item.body
+  })),
+  ...getAllRoles().map((role) => ({
+    id: role.id,
+    title: role.title,
+    summary: role.summary,
+    type: 'role' as const,
+    tags: role.tags,
+    relatedTools: role.relatedTools,
+    relatedBusinessAreas: role.relatedBusinessAreas,
+    body: role.body
+  }))
+];
 ---
 
 <BaseLayout title="Contribute | AI Reuse Library" description="Prepare a reusable AI asset contribution.">
-  <section class="border-b border-white/10 bg-white/[0.03]">
-    <div class="mx-auto max-w-6xl px-5 py-10">
-      <p class="text-sm font-semibold uppercase tracking-wide text-pine-700">Contribution builder</p>
-      <h1 class="mt-2 text-3xl font-semibold text-ink-900">Contribute</h1>
-      <p class="mt-3 max-w-3xl text-base leading-7 text-ink-700">
-        Create a local Markdown file for a new prompt, rule, skill, role, or collection. GitLab integration is not
-        connected in this step.
-      </p>
+  <section class="border-b border-white/10 bg-white/[0.025]">
+    <div class="w-full px-6 py-10 lg:px-8">
+      <p class="eyebrow">Contribution builder</p>
+      <div class="mt-2 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+        <div>
+          <h1 class="text-3xl font-semibold text-ink-900">Create reusable content</h1>
+          <p class="mt-3 max-w-3xl text-base leading-7 text-ink-700">
+            Build a Markdown contribution with the exact fields expected by the selected content model. The output can be
+            copied, downloaded, or submitted to GitLab when integration is configured.
+          </p>
+        </div>
+        <div class="rounded-lg border border-white/10 bg-white/[0.035] p-3 text-sm leading-6 text-ink-700">
+          <span class="font-semibold text-ink-900">Static workflow:</span>
+          no backend, no database, no direct commit to main.
+        </div>
+      </div>
     </div>
   </section>
 
-  <section class="mx-auto max-w-6xl px-5 pt-8">
+  <section class="w-full px-6 pt-8 lg:px-8">
     <GitLabAuthStatus />
   </section>
 
-  <section class="mx-auto grid max-w-6xl gap-8 px-5 py-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
-    <form class="space-y-8" id="contribution-form" novalidate>
+  <section class="grid w-full gap-8 px-6 py-8 xl:grid-cols-[minmax(0,1fr)_25rem] lg:px-8">
+    <form class="space-y-6" id="contribution-form" novalidate>
       <section class="surface rounded-lg p-5">
-        <div class="flex items-start gap-4">
-          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-pine-700 text-sm font-semibold text-white">1</span>
-          <div class="w-full">
-            <h2 class="text-lg font-semibold text-ink-900">Type</h2>
-            <p class="mt-1 text-sm leading-6 text-ink-700">Choose the content model to generate.</p>
-            <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-              {
-                ['prompt', 'rule', 'skill', 'role', 'collection'].map((type) => (
-                  <label class="rounded-md border border-ink-100 bg-ink-50 px-3 py-2 text-sm font-semibold text-ink-800 transition hover:border-pine-100 dark:border-white/10 dark:bg-white/5">
-                    <input class="mr-2 accent-pine-700" name="contentType" type="radio" value={type} checked={type === 'prompt'} />
-                    {type}
-                  </label>
-                ))
-              }
-            </div>
+        <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+          <div>
+            <p class="eyebrow">Step 1</p>
+            <h2 class="mt-2 text-xl font-semibold text-ink-900">Choose the contribution type</h2>
+            <p class="mt-1 max-w-2xl text-sm leading-6 text-ink-700">
+              The visible fields, guidance, target folder, and Markdown body template adapt to this choice.
+            </p>
+          </div>
+          <p class="rounded-md border border-[#65e4ad]/30 bg-[#65e4ad]/10 px-3 py-2 text-sm font-semibold text-[#65e4ad]" id="selected-type-label">
+            Prompt selected
+          </p>
+        </div>
+
+        <div class="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-5">
+          {
+            contentTypeCards.map((card) => (
+              <label class="group cursor-pointer">
+                <input class="peer sr-only" name="contentType" type="radio" value={card.type} checked={card.type === 'prompt'} />
+                <span class="flex h-full min-h-40 flex-col rounded-lg border border-white/10 bg-white/[0.035] p-4 transition hover:bg-white/[0.06] peer-checked:border-[#65e4ad]/50 peer-checked:bg-[#65e4ad]/10">
+                  <span class="text-sm font-semibold text-ink-900">{card.label}</span>
+                  <span class="mt-2 text-sm leading-6 text-ink-700">{card.summary}</span>
+                  <span class="mt-auto pt-4 text-xs font-semibold uppercase tracking-[0.16em] text-white/40">
+                    {card.requiredFields.length} schema fields
+                  </span>
+                </span>
+              </label>
+            ))
+          }
+        </div>
+
+        <div class="mt-5 grid gap-4 rounded-lg border border-white/10 bg-black/20 p-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
+          <div>
+            <p class="text-sm font-semibold text-ink-900" id="type-purpose-title">Prompt purpose</p>
+            <p class="mt-1 text-sm leading-6 text-ink-700" id="type-purpose-copy"></p>
+          </div>
+          <div>
+            <p class="text-sm font-semibold text-ink-900">Required frontmatter</p>
+            <div class="mt-2 flex flex-wrap gap-2" id="type-required-fields"></div>
           </div>
         </div>
       </section>
 
       <section class="surface rounded-lg p-5">
-        <div class="flex items-start gap-4">
-          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-pine-700 text-sm font-semibold text-white">2</span>
-          <div class="w-full">
-            <h2 class="text-lg font-semibold text-ink-900">Metadata</h2>
-            <p class="mt-1 text-sm leading-6 text-ink-700">Required fields follow the same Zod schemas as content validation.</p>
+        <p class="eyebrow">Step 2</p>
+        <h2 class="mt-2 text-xl font-semibold text-ink-900">Identity</h2>
+        <p class="mt-1 text-sm leading-6 text-ink-700">
+          These fields exist on every content model and define the file name, page title, and catalog summary.
+        </p>
 
-            <div class="mt-5 grid gap-4 md:grid-cols-2">
-              <label class="text-sm font-semibold text-ink-900">
-                Title
-                <input class="field-input" data-field="title" required type="text" placeholder="Review API requirement quality" />
-              </label>
-              <label class="text-sm font-semibold text-ink-900">
-                ID
-                <input class="field-input" data-field="id" required type="text" placeholder="review-api-requirement-quality" />
-              </label>
-              <label class="md:col-span-2 text-sm font-semibold text-ink-900">
-                Summary
-                <textarea class="field-input min-h-24" data-field="summary" required placeholder="Short description of the contribution."></textarea>
-              </label>
-            </div>
+        <div class="mt-5 grid gap-4 md:grid-cols-2">
+          <label class="text-sm font-semibold text-ink-900">
+            Title
+            <input class="field-input" data-field="title" required type="text" placeholder="Review API requirement quality" />
+          </label>
+          <label class="text-sm font-semibold text-ink-900">
+            ID
+            <input class="field-input" data-field="id" required type="text" placeholder="review-api-requirement-quality" />
+            <span class="mt-1 block text-xs font-normal leading-5 text-ink-700">Auto-generated from the title until edited manually.</span>
+          </label>
+          <label class="text-sm font-semibold text-ink-900 md:col-span-2">
+            Summary
+            <textarea class="field-input min-h-24" data-field="summary" required placeholder="One sentence explaining what this contribution helps users do."></textarea>
+          </label>
+        </div>
+      </section>
 
-            <div class="mt-5 grid gap-4 md:grid-cols-2" data-section="asset collection">
-              <label class="text-sm font-semibold text-ink-900">
-                Roles
-                <input class="field-input" data-array-field="roles" type="text" placeholder="product-owner, software-engineer" />
-              </label>
-              <label class="text-sm font-semibold text-ink-900">
-                Tools
-                <input class="field-input" data-array-field="tools" type="text" placeholder="Codex, GitLab" />
-              </label>
-              <label class="text-sm font-semibold text-ink-900">
-                Domains
-                <input class="field-input" data-array-field="domains" type="text" placeholder="software-engineering" />
-              </label>
-              <label class="text-sm font-semibold text-ink-900">
-                Business areas
-                <input class="field-input" data-array-field="businessAreas" type="text" placeholder="platform-engineering" />
-              </label>
-            </div>
+      <section class="surface rounded-lg p-5" data-section="asset">
+        <p class="eyebrow">Step 3</p>
+        <h2 class="mt-2 text-xl font-semibold text-ink-900">Asset routing</h2>
+        <p class="mt-1 text-sm leading-6 text-ink-700">
+          Prompts, rules, and skills use these taxonomy fields so users can browse by role, tool, business area, domain, and tag.
+        </p>
 
-            <div class="mt-5 grid gap-4 md:grid-cols-2" data-section="asset role collection">
-              <label class="text-sm font-semibold text-ink-900">
-                Tags
-                <input class="field-input" data-array-field="tags" type="text" placeholder="review, requirements, quality" />
-              </label>
-            </div>
+        <div class="mt-5 grid gap-4 md:grid-cols-2">
+          <label class="text-sm font-semibold text-ink-900">
+            Roles
+            <input class="field-input" data-array-field="roles" type="text" placeholder="product-owner, software-engineer" />
+          </label>
+          <label class="text-sm font-semibold text-ink-900">
+            Tools
+            <input class="field-input" data-array-field="tools" type="text" placeholder="Codex, GitLab" />
+          </label>
+          <label class="text-sm font-semibold text-ink-900">
+            Domains
+            <input class="field-input" data-array-field="domains" type="text" placeholder="software-engineering" />
+          </label>
+          <label class="text-sm font-semibold text-ink-900">
+            Business areas
+            <input class="field-input" data-array-field="businessAreas" type="text" placeholder="platform-engineering" />
+          </label>
+          <label class="text-sm font-semibold text-ink-900 md:col-span-2">
+            Tags
+            <input class="field-input" data-array-field="tags" type="text" placeholder="review, requirements, quality" />
+          </label>
+        </div>
+      </section>
 
-            <div class="mt-5 grid gap-4 md:grid-cols-2" data-section="asset">
-              <label class="text-sm font-semibold text-ink-900">
-                Author
-                <input class="field-input" data-field="author" type="text" placeholder="team-name" />
-              </label>
-              <label class="text-sm font-semibold text-ink-900">
-                Visibility
-                <select class="field-input" data-field="visibility">
-                  <option value="internal">internal</option>
-                  <option value="restricted">restricted</option>
-                </select>
-              </label>
-              <label class="text-sm font-semibold text-ink-900">
-                Version
-                <input class="field-input" data-field="version" type="text" value="1.0.0" />
-              </label>
-              <label class="text-sm font-semibold text-ink-900">
-                Maturity
-                <select class="field-input" data-field="maturity">
-                  <option value="draft">draft</option>
-                  <option value="reviewed">reviewed</option>
-                  <option value="validated">validated</option>
-                  <option value="deprecated">deprecated</option>
-                </select>
-              </label>
-              <label class="text-sm font-semibold text-ink-900">
-                Created at
-                <input class="field-input" data-date-field="createdAt" type="date" value={today} />
-              </label>
-              <label class="text-sm font-semibold text-ink-900">
-                Updated at
-                <input class="field-input" data-date-field="updatedAt" type="date" value={today} />
-              </label>
-              <label class="md:col-span-2 text-sm font-semibold text-ink-900">
-                Related items
-                <input class="field-input" data-array-field="relatedItems" type="text" placeholder="existing-related-id, another-id" />
-              </label>
-            </div>
+      <section class="surface rounded-lg p-5" data-section="asset">
+        <p class="eyebrow">Step 4</p>
+        <h2 class="mt-2 text-xl font-semibold text-ink-900">Asset governance</h2>
+        <p class="mt-1 text-sm leading-6 text-ink-700">
+          Lifecycle metadata applies only to prompts, rules, and skills. Roles and collections intentionally keep a smaller schema.
+        </p>
 
-            <div class="mt-5 grid gap-4 md:grid-cols-2" data-section="role">
-              <label class="text-sm font-semibold text-ink-900">
-                Related tools
-                <input class="field-input" data-array-field="relatedTools" type="text" placeholder="Codex, GitLab" />
-              </label>
-              <label class="text-sm font-semibold text-ink-900">
-                Related business areas
-                <input class="field-input" data-array-field="relatedBusinessAreas" type="text" placeholder="platform-engineering" />
-              </label>
-            </div>
+        <div class="mt-5 grid gap-4 md:grid-cols-2">
+          <label class="text-sm font-semibold text-ink-900">
+            Author
+            <input class="field-input" data-field="author" type="text" placeholder="engineering-enablement" />
+          </label>
+          <CustomSelect
+            label="Visibility"
+            dataField="visibility"
+            options={[
+              { value: 'internal', label: 'internal' },
+              { value: 'restricted', label: 'restricted' }
+            ]}
+          />
+          <label class="text-sm font-semibold text-ink-900">
+            Version
+            <input class="field-input" data-field="version" type="text" value="1.0.0" />
+          </label>
+          <CustomSelect label="Maturity" dataField="maturity" options={maturityOptions} />
+          <label class="text-sm font-semibold text-ink-900">
+            Created at
+            <input class="field-input" data-date-field="createdAt" type="date" value={today} />
+          </label>
+          <label class="text-sm font-semibold text-ink-900">
+            Updated at
+            <input class="field-input" data-date-field="updatedAt" type="date" value={today} />
+          </label>
+          <label class="text-sm font-semibold text-ink-900 md:col-span-2">
+            Related items
+            <input class="field-input" data-array-field="relatedItems" type="text" placeholder="existing-related-id, another-id" />
+            <span class="mt-1 block text-xs font-normal leading-5 text-ink-700">Optional. Use existing prompt, rule, skill, role, or collection IDs.</span>
+          </label>
+        </div>
+      </section>
 
-            <div class="mt-5 grid gap-4 md:grid-cols-2" data-section="collection">
-              <label class="text-sm font-semibold text-ink-900">
-                Maturity
-                <select class="field-input" data-collection-field="maturity">
-                  <option value="draft">draft</option>
-                  <option value="reviewed">reviewed</option>
-                  <option value="validated">validated</option>
-                  <option value="deprecated">deprecated</option>
-                </select>
-              </label>
-              <label class="text-sm font-semibold text-ink-900">
-                Items
-                <input class="field-input" data-array-field="items" type="text" placeholder="prompt-id, rule-id, skill-id" />
-              </label>
-            </div>
-          </div>
+      <section class="surface rounded-lg p-5" data-section="role">
+        <p class="eyebrow">Step 3</p>
+        <h2 class="mt-2 text-xl font-semibold text-ink-900">Role navigation</h2>
+        <p class="mt-1 text-sm leading-6 text-ink-700">
+          Roles do not carry lifecycle metadata. They define an audience and connect that audience to tools and business areas.
+        </p>
+
+        <div class="mt-5 grid gap-4 md:grid-cols-2">
+          <label class="text-sm font-semibold text-ink-900">
+            Tags
+            <input class="field-input" data-array-field="tags" type="text" placeholder="engineering, review, delivery" />
+          </label>
+          <label class="text-sm font-semibold text-ink-900">
+            Related tools
+            <input class="field-input" data-array-field="relatedTools" type="text" placeholder="Codex, GitLab" />
+          </label>
+          <label class="text-sm font-semibold text-ink-900 md:col-span-2">
+            Related business areas
+            <input class="field-input" data-array-field="relatedBusinessAreas" type="text" placeholder="platform-engineering, delivery" />
+          </label>
+        </div>
+      </section>
+
+      <section class="surface rounded-lg p-5" data-section="collection">
+        <p class="eyebrow">Step 3</p>
+        <h2 class="mt-2 text-xl font-semibold text-ink-900">Collection structure</h2>
+        <p class="mt-1 text-sm leading-6 text-ink-700">
+          Collections curate existing prompts, rules, and skills into a guided path. Collection item IDs must already exist.
+        </p>
+
+        <div class="mt-5 grid gap-4 md:grid-cols-2">
+          <label class="text-sm font-semibold text-ink-900">
+            Roles
+            <input class="field-input" data-array-field="roles" type="text" placeholder="product-owner, software-engineer" />
+          </label>
+          <label class="text-sm font-semibold text-ink-900">
+            Tools
+            <input class="field-input" data-array-field="tools" type="text" placeholder="Codex, GitLab, Polarion" />
+          </label>
+          <label class="text-sm font-semibold text-ink-900">
+            Domains
+            <input class="field-input" data-array-field="domains" type="text" placeholder="software-engineering, requirements-engineering" />
+          </label>
+          <label class="text-sm font-semibold text-ink-900">
+            Business areas
+            <input class="field-input" data-array-field="businessAreas" type="text" placeholder="product-management, platform-engineering" />
+          </label>
+          <label class="text-sm font-semibold text-ink-900">
+            Tags
+            <input class="field-input" data-array-field="tags" type="text" placeholder="delivery, review, backlog" />
+          </label>
+          <CustomSelect label="Maturity" dataCollectionField="maturity" options={maturityOptions} />
+          <label class="text-sm font-semibold text-ink-900 md:col-span-2">
+            Items
+            <textarea class="field-input min-h-24" data-array-field="items" placeholder="product-owner-story-refinement&#10;software-engineer-code-review&#10;gitlab-mr-description-rule"></textarea>
+            <span class="mt-1 block text-xs font-normal leading-5 text-ink-700">One existing asset ID per line is easiest to review.</span>
+          </label>
         </div>
       </section>
 
       <section class="surface rounded-lg p-5">
-        <div class="flex items-start gap-4">
-          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-pine-700 text-sm font-semibold text-white">3</span>
-          <div class="w-full">
-            <h2 class="text-lg font-semibold text-ink-900">Content</h2>
-            <p class="mt-1 text-sm leading-6 text-ink-700">Write the Markdown body that will appear after frontmatter.</p>
-            <textarea
-              class="field-input mt-4 min-h-56 font-mono text-sm"
-              data-field="body"
-              placeholder="## Usage&#10;&#10;Describe how to use this asset."
-            ></textarea>
+        <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+          <div>
+            <p class="eyebrow">Final step</p>
+            <h2 class="mt-2 text-xl font-semibold text-ink-900">Markdown body</h2>
+            <p class="mt-1 max-w-2xl text-sm leading-6 text-ink-700" id="body-guidance">
+              Write the reusable content that appears after frontmatter.
+            </p>
           </div>
+          <button class="btn-secondary px-3 py-2" id="insert-template" type="button">Insert template</button>
         </div>
+        <textarea
+          class="field-input mt-5 min-h-64 font-mono text-sm"
+          data-field="body"
+          placeholder="## Usage&#10;&#10;Describe how to use this asset."
+        ></textarea>
       </section>
     </form>
 
-    <aside class="space-y-6 lg:sticky lg:top-6 lg:self-start">
+    <aside class="space-y-6 xl:sticky xl:top-6 xl:self-start">
       <section class="surface rounded-lg p-5">
-        <div class="flex items-start gap-4">
-          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-pine-700 text-sm font-semibold text-white">4</span>
-          <div>
-            <h2 class="text-lg font-semibold text-ink-900">Preview</h2>
-            <p class="mt-1 text-sm leading-6 text-ink-700">Generated Markdown updates as the form changes.</p>
-          </div>
-        </div>
-        <textarea class="mt-4 min-h-96 w-full rounded-md border border-ink-100 bg-ink-900 p-3 font-mono text-xs leading-6 text-ink-50 shadow-inner dark:border-white/10" id="markdown-preview" readonly></textarea>
-      </section>
-
-      <section class="surface rounded-lg p-5">
-        <div class="flex items-start gap-4">
-          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-pine-700 text-sm font-semibold text-white">5</span>
-          <div>
-            <h2 class="text-lg font-semibold text-ink-900">Export</h2>
-            <p class="mt-1 text-sm leading-6 text-ink-700">Copy or download the Markdown file, then add it to the recommended path.</p>
-          </div>
-        </div>
-
-        <div class="mt-4 rounded-md border border-ink-100 bg-ink-50 p-3 dark:border-white/10 dark:bg-white/5">
-          <p class="text-xs font-semibold uppercase tracking-wide text-ink-700">Recommended path</p>
+        <p class="eyebrow">Generated file</p>
+        <h2 class="mt-2 text-lg font-semibold text-ink-900">Export target</h2>
+        <div class="mt-4 rounded-md border border-white/10 bg-white/[0.035] p-3">
+          <p class="text-xs font-semibold uppercase tracking-[0.16em] text-white/45">Recommended path</p>
           <p class="mt-1 break-all font-mono text-sm text-ink-900" id="target-path">content/prompts/new-item.md</p>
         </div>
-
-        <div class="mt-4 grid gap-2">
-          <button
-            class="btn-primary px-3 py-2"
-            id="submit-gitlab"
-            type="button"
-          >
-            Submit to GitLab
-          </button>
-          <button class="btn-secondary px-3 py-2" id="copy-markdown" type="button">
-            Copy Markdown
-          </button>
-          <button
-            class="btn-secondary px-3 py-2"
-            id="download-markdown"
-            type="button"
-          >
-            Download .md file
-          </button>
+        <div class="mt-4 rounded-md border border-white/10 bg-white/[0.035] p-3">
+          <p class="text-xs font-semibold uppercase tracking-[0.16em] text-white/45">Current model</p>
+          <p class="mt-1 text-sm leading-6 text-ink-700" id="model-summary"></p>
         </div>
-        <p class="mt-3 text-sm text-pine-700" id="export-status" hidden>Copied.</p>
-        <a class="mt-3 block text-sm font-semibold text-pine-700 transition hover:text-pine-600" id="merge-request-link" href="#" hidden>
-          Open merge request
-        </a>
       </section>
 
       <section class="surface rounded-lg p-5">
-        <h2 class="text-lg font-semibold text-ink-900">Validation</h2>
-        <div class="mt-4 rounded-md border border-dashed border-steel-100 bg-ink-50 p-3 text-sm leading-6 text-ink-700" id="validation-state">
+        <p class="eyebrow">Validation</p>
+        <h2 class="mt-2 text-lg font-semibold text-ink-900">Schema readiness</h2>
+        <div class="mt-4 rounded-md border border-dashed border-white/10 bg-white/[0.035] p-3 text-sm leading-6 text-ink-700" id="validation-state">
           Fill the form to generate a valid Markdown file.
         </div>
         <ul class="mt-3 list-disc space-y-1 pl-5 text-sm leading-6 text-red-700" id="validation-errors"></ul>
       </section>
+
+      <section class="surface rounded-lg p-5">
+        <p class="eyebrow">Markdown preview</p>
+        <h2 class="mt-2 text-lg font-semibold text-ink-900">Live output</h2>
+        <textarea class="mt-4 min-h-96 w-full rounded-md border border-white/10 bg-black/30 p-3 font-mono text-xs leading-6 text-ink-50 shadow-inner" id="markdown-preview" readonly></textarea>
+      </section>
+
+      <section class="surface rounded-lg p-5">
+        <p class="eyebrow">Actions</p>
+        <h2 class="mt-2 text-lg font-semibold text-ink-900">Submit or export</h2>
+        <div class="mt-4 grid gap-2">
+          <button class="btn-primary px-3 py-2" id="submit-gitlab" type="button">Submit to GitLab</button>
+          <button class="btn-secondary px-3 py-2" id="copy-markdown" type="button">Copy Markdown</button>
+          <button class="btn-secondary px-3 py-2" id="download-markdown" type="button">Download .md file</button>
+        </div>
+        <p class="mt-3 text-sm text-[#65e4ad]" id="export-status" hidden>Copied.</p>
+        <a class="mt-3 block text-sm font-semibold text-[#65e4ad] transition hover:text-[#7ee7b7]" id="merge-request-link" href="#" hidden>
+          Open merge request
+        </a>
+      </section>
     </aside>
   </section>
 
+  <script is:inline type="application/json" id="contribution-edit-data" set:html={JSON.stringify(editableItems)} />
+  <script is:inline type="application/json" id="contribution-type-data" set:html={JSON.stringify(contentTypeCards)} />
   <script>
     import { DEFAULT_TARGET_BRANCH } from '../../../src/lib/config';
     import { getAccessToken } from '../../../src/lib/gitlabAuth';
@@ -246,6 +393,35 @@ const today = new Date().toISOString().slice(0, 10);
     type ContentType = 'prompt' | 'rule' | 'skill' | 'role' | 'collection';
     type FieldValue = string | string[];
     type Frontmatter = Record<string, FieldValue>;
+    type TypeCard = {
+      type: ContentType;
+      label: string;
+      summary: string;
+      useWhen: string;
+      requiredFields: string[];
+    };
+    type EditableItem = {
+      id: string;
+      title: string;
+      summary: string;
+      type: ContentType;
+      roles?: string[];
+      tools?: string[];
+      domains?: string[];
+      businessAreas?: string[];
+      tags?: string[];
+      maturity?: string;
+      author?: string;
+      version?: string;
+      createdAt?: string;
+      updatedAt?: string;
+      visibility?: string;
+      relatedItems?: string[];
+      relatedTools?: string[];
+      relatedBusinessAreas?: string[];
+      items?: string[];
+      body?: string;
+    };
 
     const form = document.querySelector<HTMLFormElement>('#contribution-form');
     const preview = document.querySelector<HTMLTextAreaElement>('#markdown-preview');
@@ -257,7 +433,20 @@ const today = new Date().toISOString().slice(0, 10);
     const submitButton = document.querySelector<HTMLButtonElement>('#submit-gitlab');
     const exportStatus = document.querySelector<HTMLElement>('#export-status');
     const mergeRequestLink = document.querySelector<HTMLAnchorElement>('#merge-request-link');
+    const editDataElement = document.querySelector<HTMLScriptElement>('#contribution-edit-data');
+    const typeDataElement = document.querySelector<HTMLScriptElement>('#contribution-type-data');
+    const selectedTypeLabel = document.querySelector<HTMLElement>('#selected-type-label');
+    const typePurposeTitle = document.querySelector<HTMLElement>('#type-purpose-title');
+    const typePurposeCopy = document.querySelector<HTMLElement>('#type-purpose-copy');
+    const typeRequiredFields = document.querySelector<HTMLElement>('#type-required-fields');
+    const bodyGuidance = document.querySelector<HTMLElement>('#body-guidance');
+    const insertTemplateButton = document.querySelector<HTMLButtonElement>('#insert-template');
+    const modelSummary = document.querySelector<HTMLElement>('#model-summary');
+    const todayValue = new Date().toISOString().slice(0, 10);
+    const parsedTypeCards = typeDataElement?.textContent ? (JSON.parse(typeDataElement.textContent) as TypeCard[]) : [];
     let idEdited = false;
+    let bodyEdited = false;
+    let lastInsertedTemplate = '';
 
     const typeToDirectory: Record<ContentType, string> = {
       prompt: 'prompts',
@@ -265,6 +454,90 @@ const today = new Date().toISOString().slice(0, 10);
       skill: 'skills',
       role: 'roles',
       collection: 'collections'
+    };
+
+    const bodyTemplates: Record<ContentType, { guidance: string; template: string }> = {
+      prompt: {
+        guidance: 'Write the exact instruction users can reuse. Keep it concrete enough to paste into an AI assistant.',
+        template: [
+          '## Prompt',
+          '',
+          'Act as [role/context]. Your task is to [objective].',
+          '',
+          'Prioritize:',
+          '- [criterion]',
+          '- [criterion]',
+          '',
+          'Return:',
+          '- [expected output format]'
+        ].join('\n')
+      },
+      rule: {
+        guidance: 'Describe the standard users must follow, including checks, acceptance criteria, and exceptions if relevant.',
+        template: [
+          '## Rule',
+          '',
+          '[State the rule clearly.]',
+          '',
+          '## Checks',
+          '',
+          '- [Required check]',
+          '- [Required check]',
+          '',
+          '## Exceptions',
+          '',
+          '[Describe allowed exceptions or write "None".]'
+        ].join('\n')
+      },
+      skill: {
+        guidance: 'Describe a repeatable workflow with inputs, steps, output, and validation evidence.',
+        template: [
+          '## Purpose',
+          '',
+          '[Describe when this skill should be used.]',
+          '',
+          '## Inputs',
+          '',
+          '- [Input or context needed]',
+          '',
+          '## Workflow',
+          '',
+          '1. [Step]',
+          '2. [Step]',
+          '3. [Step]',
+          '',
+          '## Output',
+          '',
+          '[Describe the expected result.]'
+        ].join('\n')
+      },
+      role: {
+        guidance: 'Explain who this role represents and how they use the library.',
+        template: [
+          '## Role overview',
+          '',
+          '[Describe this audience, their responsibilities, and the AI reuse cases they care about.]',
+          '',
+          '## Common needs',
+          '',
+          '- [Need]',
+          '- [Need]'
+        ].join('\n')
+      },
+      collection: {
+        guidance: 'Explain the scenario covered by the collection and how users should move through the linked items.',
+        template: [
+          '## Collection guide',
+          '',
+          'Use this collection when [scenario].',
+          '',
+          '## Recommended order',
+          '',
+          '1. [Item ID or step]',
+          '2. [Item ID or step]',
+          '3. [Item ID or step]'
+        ].join('\n')
+      }
     };
 
     const toKebabId = (value: string): string =>
@@ -294,6 +567,36 @@ const today = new Date().toISOString().slice(0, 10);
     const getCollectionScalar = (name: string): string => getInput(`[data-collection-field="${name}"]`)?.value.trim() ?? '';
     const getArray = (name: string): string[] => splitList(getInput(`[data-array-field="${name}"]`)?.value ?? '');
     const getDate = (name: string): string => toDateTime(getInput(`[data-date-field="${name}"]`)?.value ?? '');
+
+    const setInputValue = (selector: string, value: string): void => {
+      const input = getInput(selector);
+
+      if (!input) {
+        return;
+      }
+
+      input.value = value;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+
+    const setBodyTemplate = (type: ContentType, force = false): void => {
+      const bodyInput = getInput('[data-field="body"]');
+      const nextTemplate = bodyTemplates[type].template;
+
+      if (!bodyInput) {
+        return;
+      }
+
+      const canReplace = force || !bodyEdited || bodyInput.value.trim() === '' || bodyInput.value === lastInsertedTemplate;
+
+      if (canReplace) {
+        bodyInput.value = nextTemplate;
+        lastInsertedTemplate = nextTemplate;
+        bodyEdited = false;
+      }
+    };
+
+    const toDateInputValue = (value?: string): string => value?.slice(0, 10) || todayValue;
 
     const yamlScalar = (value: FieldValue): string => {
       if (Array.isArray(value)) {
@@ -396,7 +699,54 @@ const today = new Date().toISOString().slice(0, 10);
       const type = getType();
 
       for (const section of document.querySelectorAll<HTMLElement>('[data-section]')) {
-        section.hidden = !section.dataset.section?.split(' ').includes(type) && !(section.dataset.section?.includes('asset') && ['prompt', 'rule', 'skill'].includes(type));
+        section.hidden = !section.dataset.section?.split(' ').includes(type);
+      }
+    };
+
+    const updateTypeGuidance = (type: ContentType): void => {
+      const card = parsedTypeCards.find((item) => item.type === type);
+      const fallback = parsedTypeCards[0];
+      const selected = card ?? fallback;
+
+      if (!selected) {
+        return;
+      }
+
+      if (selectedTypeLabel) {
+        selectedTypeLabel.textContent = `${selected.label} selected`;
+      }
+
+      if (typePurposeTitle) {
+        typePurposeTitle.textContent = `${selected.label} purpose`;
+      }
+
+      if (typePurposeCopy) {
+        typePurposeCopy.textContent = selected.useWhen;
+      }
+
+      if (bodyGuidance) {
+        bodyGuidance.textContent = bodyTemplates[type].guidance;
+      }
+
+      if (modelSummary) {
+        modelSummary.textContent =
+          type === 'role'
+            ? 'Role schema: identity, tags, related tools, and related business areas.'
+            : type === 'collection'
+              ? 'Collection schema: taxonomy, ordered item references, and maturity.'
+              : 'Asset schema: taxonomy, lifecycle metadata, visibility, dates, and related items.';
+      }
+
+      if (!typeRequiredFields) {
+        return;
+      }
+
+      typeRequiredFields.innerHTML = '';
+      for (const field of selected.requiredFields) {
+        const badge = document.createElement('span');
+        badge.className = 'rounded-md border border-white/10 bg-white/[0.055] px-2 py-1 text-xs font-semibold text-ink-700';
+        badge.textContent = field;
+        typeRequiredFields.append(badge);
       }
     };
 
@@ -412,7 +762,7 @@ const today = new Date().toISOString().slice(0, 10);
       if (validationState) {
         validationState.textContent = success ? 'Markdown is valid and ready to export.' : 'Validation errors need attention.';
         validationState.className = success
-          ? 'mt-4 rounded-md border border-pine-600/40 bg-pine-700/15 p-3 text-sm leading-6 text-pine-100'
+          ? 'mt-4 rounded-md border border-[#65e4ad]/35 bg-[#65e4ad]/10 p-3 text-sm leading-6 text-[#65e4ad]'
           : 'mt-4 rounded-md border border-dashed border-white/10 bg-white/5 p-3 text-sm leading-6 text-ink-700';
       }
 
@@ -427,7 +777,9 @@ const today = new Date().toISOString().slice(0, 10);
     };
 
     const updatePreview = (): void => {
+      const type = getType();
       updateVisibleSections();
+      updateTypeGuidance(type);
       const title = getScalar('title');
       const idInput = getInput('[data-field="id"]');
 
@@ -435,7 +787,7 @@ const today = new Date().toISOString().slice(0, 10);
         idInput.value = toKebabId(title);
       }
 
-      const { type, frontmatter, body } = buildFrontmatter();
+      const { frontmatter, body } = buildFrontmatter();
       const markdown = buildMarkdown(frontmatter, body);
       const validation = validate(type, frontmatter, body);
 
@@ -578,10 +930,27 @@ const today = new Date().toISOString().slice(0, 10);
         idEdited = true;
       }
 
+      if (target instanceof HTMLTextAreaElement && target.dataset.field === 'body') {
+        bodyEdited = target.value !== lastInsertedTemplate;
+      }
+
       updatePreview();
     });
 
-    form?.addEventListener('change', updatePreview);
+    form?.addEventListener('change', (event) => {
+      const target = event.target;
+
+      if (target instanceof HTMLInputElement && target.name === 'contentType') {
+        setBodyTemplate(getType());
+      }
+
+      updatePreview();
+    });
+
+    insertTemplateButton?.addEventListener('click', () => {
+      setBodyTemplate(getType(), true);
+      updatePreview();
+    });
 
     copyButton?.addEventListener('click', async () => {
       await navigator.clipboard.writeText(preview?.value ?? '');
@@ -606,6 +975,52 @@ const today = new Date().toISOString().slice(0, 10);
       submitToGitLab();
     });
 
+    const applyEditMode = (): void => {
+      const editId = new URLSearchParams(window.location.search).get('edit');
+
+      if (!editId || !editDataElement?.textContent) {
+        return;
+      }
+
+      const editableItems = JSON.parse(editDataElement.textContent) as EditableItem[];
+      const item = editableItems.find((entry) => entry.id === editId);
+
+      if (!item) {
+        return;
+      }
+
+      const typeInput = document.querySelector<HTMLInputElement>(`input[name="contentType"][value="${item.type}"]`);
+      if (typeInput) {
+        typeInput.checked = true;
+      }
+
+      idEdited = true;
+      bodyEdited = true;
+      updateVisibleSections();
+      setInputValue('[data-field="title"]', item.title);
+      setInputValue('[data-field="id"]', item.id);
+      setInputValue('[data-field="summary"]', item.summary);
+      setInputValue('[data-array-field="roles"]', item.roles?.join(', ') ?? '');
+      setInputValue('[data-array-field="tools"]', item.tools?.join(', ') ?? '');
+      setInputValue('[data-array-field="domains"]', item.domains?.join(', ') ?? '');
+      setInputValue('[data-array-field="businessAreas"]', item.businessAreas?.join(', ') ?? '');
+      setInputValue('[data-array-field="tags"]', item.tags?.join(', ') ?? '');
+      setInputValue('[data-field="author"]', item.author ?? '');
+      setInputValue('[data-field="version"]', item.version ?? '1.0.0');
+      setInputValue('[data-field="visibility"]', item.visibility ?? 'internal');
+      setInputValue('[data-field="maturity"]', item.maturity ?? 'draft');
+      setInputValue('[data-date-field="createdAt"]', toDateInputValue(item.createdAt));
+      setInputValue('[data-date-field="updatedAt"]', todayValue);
+      setInputValue('[data-array-field="relatedItems"]', item.relatedItems?.join(', ') ?? '');
+      setInputValue('[data-array-field="relatedTools"]', item.relatedTools?.join(', ') ?? '');
+      setInputValue('[data-array-field="relatedBusinessAreas"]', item.relatedBusinessAreas?.join(', ') ?? '');
+      setInputValue('[data-collection-field="maturity"]', item.maturity ?? 'draft');
+      setInputValue('[data-array-field="items"]', item.items?.join('\n') ?? '');
+      setInputValue('[data-field="body"]', item.body ?? '');
+    };
+
+    setBodyTemplate(getType(), true);
+    applyEditMode();
     updatePreview();
   </script>
 </BaseLayout>
