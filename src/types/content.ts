@@ -1,4 +1,13 @@
-import type { CollectionInput, ReuseAssetInput, RoleInput } from '../../schemas/content';
+import type {
+  CollectionInput,
+  ContentSource,
+  PromptExample,
+  PromptVariable,
+  ReuseAssetInput,
+  RoleInput
+} from '../../schemas/content';
+
+export type { ContentSource, PromptExample, PromptVariable };
 
 export type ReuseAssetFrontmatter = ReuseAssetInput;
 export type RoleFrontmatter = RoleInput;
@@ -6,7 +15,6 @@ export type CollectionFrontmatter = CollectionInput;
 
 export type ReuseAssetType = ReuseAssetFrontmatter['type'];
 export type AssetMaturity = ReuseAssetFrontmatter['maturity'];
-export type AssetVisibility = ReuseAssetFrontmatter['visibility'];
 export type ContentFrontmatter = ReuseAssetFrontmatter | RoleFrontmatter | CollectionFrontmatter;
 
 export interface TaxonomyEntry {
@@ -63,7 +71,9 @@ export interface ExploreItem {
   author?: string;
   createdAt?: string;
   updatedAt?: string;
-  visibility?: AssetVisibility;
+  variables?: PromptVariable[];
+  examples?: PromptExample[];
+  source?: ContentSource;
   relatedItems?: string[];
   roles: string[];
   tools: string[];

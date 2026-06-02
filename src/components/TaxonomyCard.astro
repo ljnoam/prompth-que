@@ -1,5 +1,6 @@
 ---
 import Badge from './Badge.astro';
+import { withBase } from '../lib/url';
 
 interface Props {
   title: string;
@@ -16,7 +17,7 @@ const { title, summary, href, countLabel, badges = [], badgeTone = 'neutral' } =
 <article class="catalog-card p-5">
   <p class="eyebrow">{countLabel}</p>
   <h2 class="mt-3 text-lg font-semibold text-ink-900">
-    <a class="transition hover:text-[#65e4ad]" href={href}>{title}</a>
+    <a class="transition hover:text-[#65e4ad]" href={withBase(href)}>{title}</a>
   </h2>
   <p class="mt-2 text-sm leading-6 text-ink-700">{summary}</p>
   {

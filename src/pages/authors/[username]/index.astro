@@ -1,0 +1,224 @@
+---
+import BadgeList from '@components/BadgeList.astro';
+import ContributionGraph from '@components/ContributionGraph.astro';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { getAllExploreItems, getAllRoles } from '@lib/content';
+import { getAllAuthors, getAllFileHistories, getAuthorByUsername } from '@lib/git';
+import { withBase } from '@lib/url';
+
+export function getStaticPaths() {
+  return getAllAuthors().map((author) => ({
+    params: { username: author.username }
+  }));
+}
+
+const { username } = Astro.params;
+const author = username ? getAuthorByUsername(username) : undefined;
+
+if (!author || author.username === 'bot') {
+  return Astro.redirect(withBase('/404/'));
+}
+
+const contentById = new Map<string, { title: string; href: string; type: string }>();
+
+for (const item of getAllExploreItems()) {
+  contentById.set(item.id, {
+    title: item.title,
+    href: withBase(`/items/${item.id}/`),
+    type: item.type
+  });
+}
+
+for (const role of getAllRoles()) {
+  contentById.set(role.id, {
+    title: role.title,
+    href: withBase(`/roles/${role.id}/`),
+    type: 'role'
+  });
+}
+
+const contributions = getAllFileHistories()
+  .flatMap((history) =>
+    history.commits
+      .filter((commit) => commit.authorUsername === author.username)
+      .map((commit, index) => {
+        const content = contentById.get(history.contentId);
+        return {
+          id: `${history.contentId}-${commit.sha}`,
+          contentId: history.contentId,
+          title: content?.title ?? history.contentId,
+          href: content?.href,
+          type: content?.type ?? history.contentType,
+          action: index === 0 ? 'added' : 'edited',
+          date: commit.date,
+          subject: commit.subject,
+          insertions: commit.insertions,
+          deletions: commit.deletions
+        };
+      })
+  )
+  .sort((first, second) => second.date.localeCompare(first.date));
+
+const typeLabels = {
+  prompt: 'Prompts',
+  rule: 'Rules',
+  skill: 'Skills',
+  role: 'Roles',
+  collection: 'Collections'
+} as const;
+
+const contributionTypes = Object.entries(typeLabels).map(([type, label]) => ({
+  type,
+  label,
+  count: contributions.filter((contribution) => contribution.type === type).length
+}));
+
+const since = new Date(author.firstCommit).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+const avatarText =
+  author.username
+    .split(/[-_.\s]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('') || '@';
+
+const relativeDate = (value: string): string => {
+  const diffMs = new Date().getTime() - new Date(value).getTime();
+  const days = Math.max(0, Math.floor(diffMs / 86_400_000));
+
+  if (days === 0) return 'today';
+  if (days === 1) return 'yesterday';
+  if (days < 14) return `${days} days ago`;
+
+  const weeks = Math.floor(days / 7);
+  if (weeks < 8) return `${weeks} weeks ago`;
+
+  const months = Math.floor(days / 30);
+  return `${months} month${months === 1 ? '' : 's'} ago`;
+};
+---
+
+<BaseLayout title={`${author.displayName} | Authors | AI Reuse Library`} description={`Contributor profile for @${author.username}.`}>
+  <main class="w-full px-6 py-8 lg:px-8 lg:py-10">
+    <article class="max-w-5xl space-y-8">
+      <header class="flex flex-col gap-5 rounded-xl border border-white/10 bg-white/[0.025] p-5 sm:flex-row sm:items-center sm:p-6">
+        <div class="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-white/[0.055] text-xl font-semibold text-white/70">
+          {author.avatarUrl ? <img class="h-full w-full object-cover" src={author.avatarUrl} alt="" /> : avatarText}
+        </div>
+        <div>
+          <h1 class="text-3xl font-semibold text-ink-900">{author.displayName}</h1>
+          <p class="mt-1 text-lg font-medium text-brand">@{author.username}</p>
+          <p class="mt-3 text-sm leading-6 text-ink-700">
+            Member since {since} | {author.commitCount} contribution{author.commitCount === 1 ? '' : 's'}
+          </p>
+        </div>
+      </header>
+
+      <section class="rounded-xl border border-white/10 bg-white/[0.025] p-5 sm:p-6">
+        <h2 class="text-lg font-semibold text-ink-900">Contributions in the last year</h2>
+        <div class="mt-5">
+          <ContributionGraph contributionsByDay={author.contributionsByDay} />
+        </div>
+      </section>
+
+      <section class="rounded-xl border border-white/10 bg-white/[0.025] p-5 sm:p-6">
+        <h2 class="text-lg font-semibold text-ink-900">Badges</h2>
+        {
+          (author.badges?.length ?? 0) > 0 ? (
+            <div class="mt-4">
+              <BadgeList badges={author.badges} size="md" />
+            </div>
+          ) : (
+            <p class="mt-4 text-sm text-white/55">No badges yet.</p>
+          )
+        }
+      </section>
+
+      <section class="rounded-xl border border-white/10 bg-white/[0.025] p-5 sm:p-6" data-author-contributions>
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <h2 class="text-lg font-semibold text-ink-900">Contributions</h2>
+          <div class="flex flex-wrap gap-2" role="tablist" aria-label="Contribution type filters">
+            <button class="item-tab is-active" type="button" data-author-filter="all">All ({contributions.length})</button>
+            {
+              contributionTypes
+                .filter((entry) => entry.count > 0)
+                .map((entry) => (
+                  <button class="item-tab" type="button" data-author-filter={entry.type}>
+                    {entry.label} ({entry.count})
+                  </button>
+                ))
+            }
+          </div>
+        </div>
+
+        {
+          contributions.length > 0 ? (
+            <ul class="mt-5 divide-y divide-white/5">
+              {contributions.map((contribution, index) => (
+                <li
+                  class:list={['flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between', index >= 50 ? 'hidden' : '']}
+                  data-author-contribution
+                  data-type={contribution.type}
+                  data-index={index}
+                >
+                  <div class="min-w-0">
+                    {contribution.href ? (
+                      <a class="font-semibold text-ink-900 underline-offset-4 transition hover:text-brand hover:underline" href={contribution.href}>
+                        {contribution.title}
+                      </a>
+                    ) : (
+                      <span class="font-semibold text-white/40" title="Item deleted">{contribution.title}</span>
+                    )}
+                    <p class="mt-1 line-clamp-1 text-xs text-white/45">{contribution.subject}</p>
+                  </div>
+                  <div class="flex shrink-0 flex-wrap items-center gap-2 text-xs font-semibold text-white/45">
+                    <span>{contribution.action}</span>
+                    <span>{relativeDate(contribution.date)}</span>
+                    <span class="text-emerald-300">+{contribution.insertions}</span>
+                    <span class="text-rose-300">-{contribution.deletions}</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p class="mt-5 rounded-lg border border-dashed border-white/10 bg-white/[0.025] p-4 text-sm leading-6 text-white/55">
+              No catalog contributions are available for this author.
+            </p>
+          )
+        }
+
+        <p class="mt-4 text-xs font-medium text-white/45" data-author-limit-note>
+          Showing up to 50 contributions for the selected filter.
+        </p>
+      </section>
+    </article>
+  </main>
+</BaseLayout>
+
+<script>
+  const roots = document.querySelectorAll<HTMLElement>('[data-author-contributions]');
+
+  for (const root of roots) {
+    const buttons = root.querySelectorAll<HTMLButtonElement>('[data-author-filter]');
+    const rows = root.querySelectorAll<HTMLElement>('[data-author-contribution]');
+
+    for (const button of buttons) {
+      button.addEventListener('click', () => {
+        const filter = button.dataset.authorFilter ?? 'all';
+        let shown = 0;
+
+        for (const current of buttons) {
+          current.classList.toggle('is-active', current === button);
+        }
+
+        for (const row of rows) {
+          const matches = filter === 'all' || row.dataset.type === filter;
+          const visible = matches && shown < 50;
+          row.hidden = !visible;
+          row.classList.toggle('hidden', !visible);
+          if (matches) shown += 1;
+        }
+      });
+    }
+  }
+</script>

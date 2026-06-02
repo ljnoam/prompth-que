@@ -1,9 +1,12 @@
 ---
 import { getAllExploreItems } from '@lib/content';
+import { getAllAuthors } from '@lib/git';
+import { mainNavigation } from '@lib/navigation';
+import { withBase } from '@lib/url';
 
-const searchRecords = getAllExploreItems().map((item) => ({
+const items = getAllExploreItems().map((item) => ({
   id: item.id,
-  href: `/items/${item.id}/`,
+  href: withBase(`/items/${item.id}/`),
   title: item.title,
   summary: item.summary,
   type: item.type,
@@ -13,8 +16,46 @@ const searchRecords = getAllExploreItems().map((item) => ({
   tools: item.tools,
   domains: item.domains,
   businessAreas: item.businessAreas,
-  body: item.body
+  body: item.body,
+  sourcePath: item.sourcePath
 }));
+
+const authors = getAllAuthors().map((author) => ({
+  id: author.username,
+  href: withBase(`/authors/${author.username}/`),
+  title: `@${author.username}`,
+  subtitle: author.displayName,
+  keywords: [author.displayName, author.email, ...(author.badges ?? [])]
+}));
+
+const navigation = [
+  { id: 'home', title: 'Home', href: withBase('/'), shortcut: 'g h', keywords: ['dashboard', 'start'] },
+  ...mainNavigation.map((item) => ({
+    id: item.label.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+    title: item.label,
+    href: item.href,
+    subtitle: item.description,
+    shortcut:
+      item.label === 'Explore'
+        ? 'g e'
+        : item.label === 'Collections'
+          ? 'g c'
+          : item.label === 'Contribute'
+            ? 'g +'
+            : item.label === 'Roles'
+              ? 'g r'
+              : item.label === 'Tools'
+                ? 'g t'
+                : item.label === 'Activity'
+                  ? 'g a'
+                  : item.label === 'Contributors'
+                    ? 'g k'
+                    : undefined,
+    keywords: [item.description]
+  }))
+];
+
+const paletteData = { items, authors, navigation };
 ---
 
 <div class="fixed inset-0 z-[70] hidden bg-black/70 px-4 py-6 backdrop-blur-md sm:py-16" data-command-search-overlay>
@@ -25,13 +66,9 @@ const searchRecords = getAllExploreItems().map((item) => ({
     aria-labelledby="command-search-title"
   >
     <div class="border-b border-white/10 bg-white/[0.025] p-4">
-      <label class="sr-only" for="command-search-input" id="command-search-title">Search catalog</label>
-      <div class="group flex items-center gap-3 rounded-lg border border-white/10 bg-black/25 px-3.5 py-3 shadow-inner transition focus-within:border-[#65e4ad]/45 focus-within:bg-black/35 focus-within:ring-4 focus-within:ring-[#65e4ad]/10">
-        <span class="text-[#65e4ad]" aria-hidden="true">
-          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none">
-            <path d="m21 21-4.35-4.35m1.35-5.65a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-          </svg>
-        </span>
+      <label class="sr-only" for="command-search-input" id="command-search-title">Command palette</label>
+      <div class="group flex items-center gap-3 rounded-lg border border-white/10 bg-black/25 px-3.5 py-3 shadow-inner transition focus-within:border-brand/45 focus-within:bg-black/35 focus-within:ring-4 focus-within:ring-brand/10">
+        <span class="text-brand" aria-hidden="true">K</span>
         <input
           class="min-w-0 flex-1 border-0 bg-transparent p-0 text-base text-white outline-none ring-0 placeholder:text-white/35 focus:border-0 focus:outline-none focus:ring-0"
           id="command-search-input"
@@ -40,7 +77,7 @@ const searchRecords = getAllExploreItems().map((item) => ({
           role="combobox"
           aria-expanded="true"
           aria-controls="command-search-results"
-          placeholder="Search prompts, rules, skills, collections..."
+          placeholder="Type to search or run a command..."
           autocomplete="off"
           spellcheck="false"
         />
@@ -58,11 +95,12 @@ const searchRecords = getAllExploreItems().map((item) => ({
   </div>
 </div>
 
-<script is:inline type="application/json" id="global-search-data" set:html={JSON.stringify(searchRecords)} />
+<script is:inline type="application/json" id="global-palette-data" set:html={JSON.stringify(paletteData)} />
 <script>
   import Fuse from 'fuse.js';
+  import { globalActions, itemPageActions, type PaletteEntry } from '../lib/palette-actions';
 
-  interface SearchRecord {
+  interface PaletteItem {
     id: string;
     href: string;
     title: string;
@@ -75,44 +113,112 @@ const searchRecords = getAllExploreItems().map((item) => ({
     domains: string[];
     businessAreas: string[];
     body: string;
+    sourcePath: string;
   }
 
-  interface ViewHistoryRecord {
+  interface PaletteAuthor {
     id: string;
     href: string;
     title: string;
-    summary: string;
-    type: string;
+    subtitle: string;
+    keywords: string[];
   }
 
-  const dataElement = document.querySelector<HTMLScriptElement>('#global-search-data');
+  interface PaletteNavigation {
+    id: string;
+    href: string;
+    title: string;
+    subtitle?: string;
+    shortcut?: string;
+    keywords?: string[];
+  }
+
+  interface PaletteData {
+    items: PaletteItem[];
+    authors: PaletteAuthor[];
+    navigation: PaletteNavigation[];
+  }
+
+  type SourceName = 'actions' | 'navigation' | 'items' | 'authors';
+  type RenderEntry = PaletteEntry & { source: SourceName };
+
+  const dataElement = document.querySelector<HTMLScriptElement>('#global-palette-data');
   const overlay = document.querySelector<HTMLElement>('[data-command-search-overlay]');
   const input = document.querySelector<HTMLInputElement>('[data-command-search-input]');
   const results = document.querySelector<HTMLElement>('[data-command-search-results]');
   const closeButton = document.querySelector<HTMLButtonElement>('[data-command-search-close]');
-  const records = JSON.parse(dataElement?.textContent ?? '[]') as SearchRecord[];
-  const viewHistoryStorageKey = 'promptHub:viewHistory';
+  const data = JSON.parse(dataElement?.textContent ?? '{"items":[],"authors":[],"navigation":[]}') as PaletteData;
+  window.__promptHubData = { items: data.items };
+
   let activeResultIndex = 0;
-  const fuse = new Fuse(records, {
-    includeScore: true,
-    threshold: 0.35,
-    ignoreLocation: true,
-    keys: [
-      { name: 'title', weight: 3 },
-      { name: 'summary', weight: 2 },
-      { name: 'tags', weight: 1.6 },
-      { name: 'roles', weight: 1.4 },
-      { name: 'tools', weight: 1.4 },
-      { name: 'domains', weight: 1 },
-      { name: 'businessAreas', weight: 1 },
-      { name: 'body', weight: 0.8 }
-    ]
+  let lastG = 0;
+  let renderedEntries: RenderEntry[] = [];
+
+  const isTypingTarget = (target: EventTarget | null): boolean => {
+    if (!(target instanceof HTMLElement)) return false;
+    return Boolean(target.closest('input, textarea, select, [contenteditable="true"]'));
+  };
+
+  const toEntry = {
+    item: (item: PaletteItem): PaletteEntry => ({
+      id: `item-${item.id}`,
+      kind: 'item',
+      title: item.title,
+      subtitle: `${item.type} / ${item.summary}`,
+      icon: 'I',
+      keywords: [...item.tags, ...item.roles, ...item.tools, ...item.domains, ...item.businessAreas, item.body],
+      run: () => {
+        window.location.href = item.href;
+      }
+    }),
+    author: (author: PaletteAuthor): PaletteEntry => ({
+      id: `author-${author.id}`,
+      kind: 'author',
+      title: author.title,
+      subtitle: author.subtitle,
+      icon: '@',
+      keywords: author.keywords,
+      run: () => {
+        window.location.href = author.href;
+      }
+    }),
+    navigation: (entry: PaletteNavigation): PaletteEntry => ({
+      id: `nav-${entry.id}`,
+      kind: 'navigation',
+      title: entry.title,
+      subtitle: entry.subtitle,
+      icon: '->',
+      shortcut: entry.shortcut,
+      keywords: entry.keywords,
+      run: () => {
+        window.location.href = entry.href;
+      }
+    })
+  };
+
+  const buildSources = (): Record<SourceName, PaletteEntry[]> => ({
+    actions: [...globalActions(), ...itemPageActions()],
+    navigation: data.navigation.map(toEntry.navigation),
+    items: data.items.map(toEntry.item),
+    authors: data.authors.map(toEntry.author)
   });
 
+  const createFuse = (entries: PaletteEntry[]): Fuse<PaletteEntry> =>
+    new Fuse(entries, {
+      includeScore: true,
+      threshold: 0.35,
+      ignoreLocation: true,
+      keys: [
+        { name: 'title', weight: 3 },
+        { name: 'subtitle', weight: 1.6 },
+        { name: 'keywords', weight: 1.2 },
+        { name: 'shortcut', weight: 0.8 }
+      ]
+    });
+
   const clearResults = (): void => {
-    if (results) {
-      results.textContent = '';
-    }
+    if (results) results.textContent = '';
+    renderedEntries = [];
   };
 
   const createEmptyState = (message: string): HTMLElement => {
@@ -122,139 +228,131 @@ const searchRecords = getAllExploreItems().map((item) => ({
     return element;
   };
 
-  const createSectionLabel = (label: string): HTMLElement => {
+  const createSectionLabel = (label: string, count?: number): HTMLElement => {
     const element = document.createElement('p');
-    element.className = 'px-3.5 pb-2 pt-1 text-[11px] font-medium uppercase tracking-[0.2em] text-white/40';
-    element.textContent = label;
+    element.className = 'px-3.5 pb-2 pt-3 text-[11px] font-medium uppercase tracking-[0.2em] text-white/40';
+    element.textContent = typeof count === 'number' ? `${label} / ${count}` : label;
     return element;
   };
 
-  const readViewHistory = (): SearchRecord[] => {
-    try {
-      const parsed = JSON.parse(window.localStorage.getItem(viewHistoryStorageKey) ?? '[]') as ViewHistoryRecord[];
-
-      if (!Array.isArray(parsed)) {
-        return [];
-      }
-
-      return parsed
-        .filter((record) => ['prompt', 'rule'].includes(record.type))
-        .slice(0, 3)
-        .map((record) => ({
-          ...record,
-          maturity: '',
-          tags: [],
-          roles: [],
-          tools: [],
-          domains: [],
-          businessAreas: [],
-          body: ''
-        }));
-    } catch {
-      return [];
-    }
-  };
-
-  const getResultLinks = (): HTMLAnchorElement[] =>
-    results ? [...results.querySelectorAll<HTMLAnchorElement>('[data-command-search-result]')] : [];
+  const getResultButtons = (): HTMLButtonElement[] =>
+    results ? [...results.querySelectorAll<HTMLButtonElement>('[data-command-palette-result]')] : [];
 
   const setActiveResult = (index: number): void => {
-    const links = getResultLinks();
+    const buttons = getResultButtons();
 
-    if (!input) {
-      return;
-    }
+    if (!input) return;
 
-    if (links.length === 0) {
+    if (buttons.length === 0) {
       activeResultIndex = 0;
       input.removeAttribute('aria-activedescendant');
       return;
     }
 
-    activeResultIndex = (index + links.length) % links.length;
+    activeResultIndex = (index + buttons.length) % buttons.length;
 
-    links.forEach((link, linkIndex) => {
-      const isActive = linkIndex === activeResultIndex;
-      link.setAttribute('aria-selected', String(isActive));
-      link.classList.toggle('border-[#65e4ad]/30', isActive);
-      link.classList.toggle('bg-[#65e4ad]/10', isActive);
+    buttons.forEach((button, buttonIndex) => {
+      const isActive = buttonIndex === activeResultIndex;
+      button.setAttribute('aria-selected', String(isActive));
+      button.classList.toggle('border-brand/30', isActive);
+      button.classList.toggle('bg-brand-muted', isActive);
     });
 
-    const activeLink = links[activeResultIndex];
-    if (!activeLink) {
-      return;
-    }
+    const activeButton = buttons[activeResultIndex];
+    if (!activeButton) return;
 
-    input.setAttribute('aria-activedescendant', activeLink.id);
-    activeLink.scrollIntoView({ block: 'nearest' });
+    input.setAttribute('aria-activedescendant', activeButton.id);
+    activeButton.scrollIntoView({ block: 'nearest' });
   };
 
-  const renderRecord = (record: SearchRecord, index: number): HTMLAnchorElement => {
-    const link = document.createElement('a');
-    link.className = 'block rounded-lg border border-transparent px-3.5 py-3 transition hover:border-white/10 hover:bg-white/[0.055] focus:bg-white/[0.055] focus:outline-none focus:ring-2 focus:ring-[#65e4ad]/25';
-    link.href = record.href;
-    link.id = `command-search-result-${index}`;
-    link.dataset.commandSearchResult = 'true';
-    link.role = 'option';
-    link.setAttribute('aria-selected', 'false');
+  const renderEntry = (entry: RenderEntry, index: number): HTMLButtonElement => {
+    const button = document.createElement('button');
+    button.className = 'grid w-full grid-cols-[2rem_1fr_auto] items-center gap-3 rounded-lg border border-transparent px-3.5 py-3 text-left transition hover:border-white/10 hover:bg-white/[0.055] focus:bg-white/[0.055] focus:outline-none focus:ring-2 focus:ring-brand/25';
+    button.id = `command-palette-result-${index}`;
+    button.dataset.commandPaletteResult = 'true';
+    button.type = 'button';
+    button.role = 'option';
+    button.setAttribute('aria-selected', 'false');
 
-    const header = document.createElement('div');
-    header.className = 'flex items-start justify-between gap-4';
+    const icon = document.createElement('span');
+    icon.className = 'flex h-8 w-8 items-center justify-center rounded-md border border-white/10 bg-white/[0.04] text-xs font-semibold text-white/60';
+    icon.textContent = entry.icon ?? '';
 
-    const title = document.createElement('p');
-    title.className = 'text-sm font-semibold text-white';
-    title.textContent = record.title;
+    const body = document.createElement('span');
+    body.className = 'min-w-0';
 
-    const type = document.createElement('span');
-    type.className = 'rounded-md border border-white/10 bg-white/[0.05] px-2 py-1 text-xs font-semibold text-white/60';
-    type.textContent = record.type;
+    const title = document.createElement('span');
+    title.className = 'block truncate text-sm font-semibold text-white';
+    title.textContent = entry.title;
+    body.append(title);
 
-    header.append(title, type);
+    if (entry.subtitle) {
+      const subtitle = document.createElement('span');
+      subtitle.className = 'mt-1 line-clamp-1 block text-xs leading-5 text-white/45';
+      subtitle.textContent = entry.subtitle;
+      body.append(subtitle);
+    }
 
-    const summary = document.createElement('p');
-    summary.className = 'mt-1 line-clamp-2 text-sm leading-6 text-ink-700';
-    summary.textContent = record.summary;
+    const shortcut = document.createElement('span');
+    shortcut.className = 'hidden rounded border border-white/10 bg-black/20 px-2 py-1 text-xs font-semibold text-white/45 sm:inline-flex';
+    shortcut.textContent = entry.shortcut ?? entry.kind;
 
-    const meta = document.createElement('p');
-    meta.className = 'mt-2 truncate text-xs font-medium text-white/45';
-    meta.textContent = [...record.tools, ...record.tags].slice(0, 5).join(' / ') || record.maturity || record.type;
+    button.append(icon, body, shortcut);
+    button.addEventListener('click', () => runEntry(entry));
+    return button;
+  };
 
-    link.append(header, summary, meta);
-    return link;
+  const limitForSource = (source: SourceName): number => {
+    if (source === 'actions') return 5;
+    if (source === 'navigation') return 7;
+    return 6;
+  };
+
+  const sourceLabel: Record<SourceName, string> = {
+    actions: 'Actions',
+    navigation: 'Navigation',
+    items: 'Items',
+    authors: 'Authors'
   };
 
   const renderResults = (): void => {
     clearResults();
-
-    if (!results || !input) {
-      return;
-    }
+    if (!results || !input) return;
 
     const query = input.value.trim();
-    const historyMatches = query ? [] : readViewHistory();
-    const matches = query ? fuse.search(query).map((result) => result.item) : historyMatches.length > 0 ? historyMatches : records.slice(0, 6);
+    const sources = buildSources();
+    const sections = (Object.keys(sources) as SourceName[]).map((source) => {
+      const entries = sources[source];
+      const matches = query ? createFuse(entries).search(query).map((result) => result.item) : entries;
+      return {
+        source,
+        entries: matches.slice(0, limitForSource(source)).map((entry): RenderEntry => ({ ...entry, source }))
+      };
+    });
 
-    if (matches.length === 0) {
-      results.append(createEmptyState('No matching content.'));
+    const total = sections.reduce((sum, section) => sum + section.entries.length, 0);
+    if (total === 0) {
+      results.append(createEmptyState('No matching commands or content.'));
       setActiveResult(0);
       return;
     }
 
-    if (!query && historyMatches.length > 0) {
-      results.append(createSectionLabel('Recently viewed'));
-    }
-
-    for (const [index, record] of matches.slice(0, 8).entries()) {
-      results.append(renderRecord(record, index));
+    let index = 0;
+    for (const section of sections) {
+      if (section.entries.length === 0) continue;
+      results.append(createSectionLabel(sourceLabel[section.source], section.entries.length));
+      for (const entry of section.entries) {
+        renderedEntries.push(entry);
+        results.append(renderEntry(entry, index));
+        index += 1;
+      }
     }
 
     setActiveResult(0);
   };
 
   const openSearch = (): void => {
-    if (!overlay || !input) {
-      return;
-    }
+    if (!overlay || !input) return;
 
     overlay.classList.remove('hidden');
     document.documentElement.classList.add('overflow-hidden');
@@ -268,55 +366,110 @@ const searchRecords = getAllExploreItems().map((item) => ({
     document.documentElement.classList.remove('overflow-hidden');
   };
 
+  const runEntry = async (entry: RenderEntry): Promise<void> => {
+    closeSearch();
+    await entry.run();
+  };
+
+  const runShortcut = async (shortcut: string): Promise<boolean> => {
+    const entries = Object.values(buildSources()).flat();
+    const entry = entries.find((candidate) => candidate.shortcut === shortcut);
+    if (!entry) return false;
+    await entry.run();
+    return true;
+  };
+
+  const goShortcutMap = new Map([
+    ['h', data.navigation.find((entry) => entry.id === 'home')?.href],
+    ['e', data.navigation.find((entry) => entry.title === 'Explore')?.href],
+    ['c', data.navigation.find((entry) => entry.title === 'Collections')?.href],
+    ['a', data.navigation.find((entry) => entry.title === 'Activity')?.href],
+    ['r', data.navigation.find((entry) => entry.title === 'Roles')?.href],
+    ['t', data.navigation.find((entry) => entry.title === 'Tools')?.href],
+    ['k', data.navigation.find((entry) => entry.title === 'Contributors')?.href],
+    ['+', data.navigation.find((entry) => entry.title === 'Contribute')?.href]
+  ]);
+
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-open-command-search]')) {
     button.addEventListener('click', openSearch);
   }
 
   input?.addEventListener('input', renderResults);
-  input?.addEventListener('keydown', (event) => {
-    if (overlay?.classList.contains('hidden')) {
-      return;
-    }
+  input?.addEventListener('keydown', async (event) => {
+    if (overlay?.classList.contains('hidden')) return;
 
-    if (event.key === 'ArrowDown') {
+    if (event.key === 'ArrowDown' || event.key.toLowerCase() === 'j') {
       event.preventDefault();
       setActiveResult(activeResultIndex + 1);
       return;
     }
 
-    if (event.key === 'ArrowUp') {
+    if (event.key === 'ArrowUp' || event.key.toLowerCase() === 'k') {
       event.preventDefault();
       setActiveResult(activeResultIndex - 1);
       return;
     }
 
     if (event.key === 'Enter') {
-      const activeLink = getResultLinks()[activeResultIndex];
-
-      if (!activeLink) {
-        return;
-      }
-
+      const active = renderedEntries[activeResultIndex];
+      if (!active) return;
       event.preventDefault();
-      window.location.href = activeLink.href;
+      await runEntry(active);
     }
   });
+
   closeButton?.addEventListener('click', closeSearch);
   overlay?.addEventListener('click', (event) => {
-    if (event.target === overlay) {
-      closeSearch();
-    }
+    if (event.target === overlay) closeSearch();
   });
 
-  document.addEventListener('keydown', (event) => {
+  document.addEventListener('keydown', async (event) => {
+    if (event.key === 'Escape' && !overlay?.classList.contains('hidden')) {
+      closeSearch();
+      return;
+    }
+
+    if (isTypingTarget(event.target)) return;
+
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
       event.preventDefault();
       openSearch();
       return;
     }
 
-    if (event.key === 'Escape' && !overlay?.classList.contains('hidden')) {
-      closeSearch();
+    if (event.key === '?' && overlay?.classList.contains('hidden')) {
+      event.preventDefault();
+      window.dispatchEvent(new Event('open-shortcuts'));
+      return;
+    }
+
+    if (event.key.toLowerCase() === 'g') {
+      lastG = Date.now();
+      return;
+    }
+
+    if (lastG && Date.now() - lastG <= 1500) {
+      const chordKey = event.key === '=' && event.shiftKey ? '+' : event.key.toLowerCase();
+      const href = goShortcutMap.get(chordKey);
+      lastG = 0;
+      if (href) {
+        event.preventDefault();
+        window.location.href = href;
+      }
+      return;
+    }
+
+    lastG = 0;
+
+    if (event.key.toLowerCase() === 'r') {
+      event.preventDefault();
+      await runShortcut('r');
+      return;
+    }
+
+    if (event.key.toLowerCase() === 'c') {
+      const copied = await runShortcut('c');
+      if (copied) event.preventDefault();
     }
   });
 </script>

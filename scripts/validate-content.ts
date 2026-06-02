@@ -17,6 +17,7 @@ interface ContentGroup {
 
 interface ParsedFrontmatter {
   data: unknown;
+  body: string;
   errors: string[];
 }
 
@@ -24,9 +25,13 @@ interface ValidContentFile {
   filePath: string;
   group: ContentGroup;
   data: Record<string, unknown>;
+  body: string;
 }
 
-const projectRoot = path.resolve(fileURLToPath(import.meta.url), '..', '..');
+const projectRoot = process.env.CONTENT_ROOT
+  ? path.resolve(process.env.CONTENT_ROOT)
+  : path.resolve(fileURLToPath(import.meta.url), '..', '..');
+const checkExternal = process.argv.includes('--check-external');
 
 const contentGroups: ContentGroup[] = [
   { directory: 'content/prompts', kind: 'asset', schema: reuseAssetSchema, expectedType: 'prompt' },
@@ -54,6 +59,7 @@ const parseFile = async (filePath: string): Promise<ParsedFrontmatter> => {
   if (!match) {
     return {
       data: {},
+      body: '',
       errors: [`${filePath}: missing YAML frontmatter block.`]
     };
   }
@@ -62,6 +68,7 @@ const parseFile = async (filePath: string): Promise<ParsedFrontmatter> => {
 
   return {
     data: document.toJSON(),
+    body: markdown.slice(match[0].length).trim(),
     errors: document.errors.map((error) => `${filePath}: invalid YAML frontmatter. ${error.message}`)
   };
 };
@@ -100,7 +107,7 @@ const collectFiles = async (): Promise<{ errors: string[]; files: ValidContentFi
         errors.push(`${filePath}: type must be "${group.expectedType}" for files in ${group.directory}.`);
       }
 
-      files.push({ filePath, group, data: parsed.data as Record<string, unknown> });
+      files.push({ filePath, group, data: parsed.data as Record<string, unknown>, body: parsed.body });
     }
   }
 
@@ -168,11 +175,126 @@ const validateReferences = (files: ValidContentFile[], allIds: Map<string, strin
   return errors;
 };
 
+const extractPlaceholders = (body: string): Set<string> => {
+  const placeholders = new Set<string>();
+  const pattern = /\{\{\s*([a-z][a-z0-9_]*)\s*\}\}/g;
+
+  for (const match of body.matchAll(pattern)) {
+    const name = match[1];
+
+    if (name) {
+      placeholders.add(name);
+    }
+  }
+
+  return placeholders;
+};
+
+const validateVariables = (files: ValidContentFile[]): string[] => {
+  const errors: string[] = [];
+
+  for (const file of files) {
+    if (file.group.kind !== 'asset') {
+      continue;
+    }
+
+    const placeholders = extractPlaceholders(file.body);
+    const variables = Array.isArray(file.data.variables) ? file.data.variables : [];
+    const variableNames = new Set(
+      variables
+        .map((variable) =>
+          typeof variable === 'object' && variable !== null && 'name' in variable ? String(variable.name) : ''
+        )
+        .filter(Boolean)
+    );
+
+    for (const placeholder of placeholders) {
+      if (!variableNames.has(placeholder)) {
+        errors.push(`${file.filePath}: placeholder "{{${placeholder}}}" does not match any variables.name.`);
+      }
+    }
+
+    for (const variableName of variableNames) {
+      if (!placeholders.has(variableName)) {
+        errors.push(`${file.filePath}: variables "${variableName}" is not used by any body placeholder.`);
+      }
+    }
+
+    const examples = Array.isArray(file.data.examples) ? file.data.examples : [];
+
+    for (const [exampleIndex, example] of examples.entries()) {
+      if (typeof example !== 'object' || example === null || !('values' in example)) {
+        continue;
+      }
+
+      const values = example.values;
+
+      if (typeof values !== 'object' || values === null || Array.isArray(values)) {
+        continue;
+      }
+
+      for (const key of Object.keys(values)) {
+        if (!variableNames.has(key)) {
+          errors.push(`${file.filePath}: examples.${exampleIndex}.values key "${key}" does not match any variables.name.`);
+        }
+      }
+    }
+  }
+
+  return errors;
+};
+
+const validateExternalSources = async (files: ValidContentFile[]): Promise<string[]> => {
+  if (!checkExternal) {
+    return [];
+  }
+
+  const errors: string[] = [];
+
+  for (const file of files) {
+    if (file.group.kind !== 'asset') {
+      continue;
+    }
+
+    const source = file.data.source;
+
+    if (typeof source !== 'object' || source === null || Array.isArray(source)) {
+      continue;
+    }
+
+    if ('fetchAtBuild' in source && source.fetchAtBuild !== true) {
+      continue;
+    }
+
+    if (!('url' in source) || typeof source.url !== 'string') {
+      continue;
+    }
+
+    try {
+      const response = await fetch(source.url, { method: 'HEAD' });
+
+      if (!response.ok) {
+        errors.push(`${file.filePath}: source.url returned HTTP ${response.status} for ${source.url}.`);
+      }
+    } catch (error) {
+      errors.push(
+        `${file.filePath}: source.url could not be reached for ${source.url}. ${
+          error instanceof Error ? error.message : String(error)
+        }`
+      );
+    }
+  }
+
+  return errors;
+};
+
 const main = async (): Promise<void> => {
   const collected = await collectFiles();
   const unique = validateUniqueIds(collected.files);
   const referenceErrors = validateReferences(collected.files, unique.allIds);
-  const errors = [...collected.errors, ...unique.errors, ...referenceErrors];
+  const variableErrors = validateVariables(collected.files);
+  const externalSourceErrors = await validateExternalSources(collected.files);
+  const errors = [...collected.errors, ...unique.errors, ...referenceErrors, ...variableErrors, ...externalSourceErrors];
 
   if (errors.length > 0) {
     console.error(errors.join('\n'));

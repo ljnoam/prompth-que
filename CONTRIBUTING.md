@@ -17,7 +17,7 @@ Both workflows must pass the same validation rules.
 
 The `/contribute` interface is organized by content model:
 
-- `prompt`, `rule`, and `skill` share the reusable asset schema. They require taxonomy fields, lifecycle metadata, dates, visibility, author, version, and optional related items.
+- `prompt`, `rule`, and `skill` share the reusable asset schema. They require taxonomy fields, lifecycle metadata, dates, author, version, and optional related items.
 - `role` uses a smaller navigation schema with tags, related tools, and related business areas.
 - `collection` uses taxonomy fields, maturity, and an ordered list of existing prompt, rule, or skill IDs.
 

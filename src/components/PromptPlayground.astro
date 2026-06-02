@@ -1,0 +1,237 @@
+---
+import ExportActions from './ExportActions.astro';
+import type { PromptExample, PromptVariable } from '../types/content';
+
+interface Props {
+  itemId: string;
+  itemType: string;
+  body: string;
+  variables: PromptVariable[];
+  examples?: PromptExample[];
+  title: string;
+  version: string;
+  url: string;
+  historyCount?: number;
+}
+
+const { itemId, itemType, body, variables, examples = [], title, version, url, historyCount = 0 } = Astro.props;
+const defaultTab = itemType === 'prompt' ? 'use' : 'preview';
+const inputId = (name: string) => `playground-${itemId}-${name}`;
+---
+
+<section
+  class="mt-6 overflow-hidden rounded-xl border border-white/5 bg-black/50 shadow-sm"
+  data-prompt-playground
+  data-item-id={itemId}
+  data-default-tab={defaultTab}
+>
+  <div class="flex flex-col gap-3 border-b border-white/10 bg-white/[0.025] px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+    <div class="inline-flex rounded-lg border border-white/10 bg-black/30 p-1" role="tablist" aria-label="Content view">
+      <button
+        class:list={['item-tab', defaultTab === 'use' ? 'is-active' : '']}
+        id="tab-use"
+        data-item-tab="use"
+        type="button"
+        role="tab"
+        aria-selected={defaultTab === 'use'}
+        aria-controls="panel-use"
+      >
+        Use it
+      </button>
+      <button
+        class:list={['item-tab', defaultTab === 'preview' ? 'is-active' : '']}
+        id="tab-preview"
+        data-item-tab="preview"
+        type="button"
+        role="tab"
+        aria-selected={defaultTab === 'preview'}
+        aria-controls="panel-preview"
+      >
+        Preview
+      </button>
+      <button
+        class="item-tab"
+        id="tab-raw"
+        data-item-tab="raw"
+        type="button"
+        role="tab"
+        aria-selected="false"
+        aria-controls="panel-raw"
+      >
+        Raw code
+      </button>
+      {
+        historyCount > 0 && (
+          <button
+            class="item-tab"
+            id="tab-history"
+            data-item-tab="history"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            aria-controls="panel-history"
+          >
+            History ({historyCount})
+          </button>
+        )
+      }
+    </div>
+    <div class="flex flex-wrap items-start gap-2">
+      <button class="ghost-action self-start sm:self-auto" data-playground-share type="button">Share filled prompt</button>
+      <ExportActions prompt={body} title={title} version={version} url={url} />
+    </div>
+  </div>
+
+  <div
+    class:list={['p-4 sm:p-5', defaultTab === 'use' ? '' : 'hidden']}
+    id="panel-use"
+    data-item-panel="use"
+    role="tabpanel"
+    aria-labelledby="tab-use"
+    hidden={defaultTab !== 'use'}
+  >
+    <div class="grid gap-5 xl:grid-cols-[minmax(16rem,0.42fr)_minmax(0,0.58fr)]">
+      <form class="space-y-4 rounded-lg border border-white/10 bg-white/[0.025] p-4" data-playground-form>
+        <div class="flex items-center justify-between gap-3">
+          <h2 class="text-sm font-semibold text-ink-900">Inputs</h2>
+          <span class="text-xs font-medium text-white/40">{variables.length} variables</span>
+        </div>
+
+        {
+          variables.map((variable) => (
+            <div class="space-y-2" data-var-group={variable.name}>
+              <label class="block text-sm font-semibold text-ink-900" for={inputId(variable.name)}>
+                {variable.label}
+                {variable.required && (
+                  <span class="ml-1 text-brand" aria-label="required">
+                    *
+                  </span>
+                )}
+              </label>
+              {variable.description && <p class="text-xs leading-5 text-ink-700">{variable.description}</p>}
+              {variable.type === 'select' ? (
+                <select
+                  class="field-input"
+                  id={inputId(variable.name)}
+                  data-var-input={variable.name}
+                  required={variable.required}
+                >
+                  {(variable.options ?? []).map((option) => (
+                    <option value={option}>{option}</option>
+                  ))}
+                </select>
+              ) : variable.type === 'textarea' ? (
+                <textarea
+                  class="field-input min-h-28"
+                  id={inputId(variable.name)}
+                  data-var-input={variable.name}
+                  required={variable.required}
+                ></textarea>
+              ) : (
+                <input
+                  class="field-input"
+                  id={inputId(variable.name)}
+                  data-var-input={variable.name}
+                  required={variable.required}
+                  type={variable.type === 'number' ? 'number' : 'text'}
+                />
+              )}
+            </div>
+          ))
+        }
+
+        <div class="flex flex-wrap gap-2 pt-2">
+          <button class="btn-secondary px-3 py-2 text-xs" data-playground-shuffle type="button" disabled={examples.length === 0}>
+            Shuffle examples
+          </button>
+          <button class="btn-secondary px-3 py-2 text-xs" data-playground-reset type="button">Reset to default</button>
+        </div>
+      </form>
+
+      <div class="rounded-lg border border-white/10 bg-[#070707] p-4">
+        <div class="mb-3 flex items-center justify-between gap-3">
+          <h2 class="text-sm font-semibold text-ink-900">Filled prompt</h2>
+          <p class="text-xs font-medium text-brand" data-playground-status aria-live="polite"></p>
+        </div>
+        <pre
+          class="max-h-[44rem] min-h-96 overflow-auto whitespace-pre-wrap rounded-md border border-white/10 bg-black/40 p-4 font-mono text-sm leading-6 text-ink-900"
+          role="region"
+          aria-label="Filled prompt"
+          data-playground-output
+        ></pre>
+        <textarea class="sr-only" data-playground-filled-output>{body}</textarea>
+      </div>
+    </div>
+  </div>
+
+  <div
+    class:list={['markdown-content p-5 text-ink-800 sm:p-6', defaultTab === 'preview' ? '' : 'hidden']}
+    id="panel-preview"
+    data-item-panel="preview"
+    role="tabpanel"
+    aria-labelledby="tab-preview"
+    hidden={defaultTab !== 'preview'}
+  >
+    <slot name="preview" />
+  </div>
+
+  <div
+    class="hidden p-4 sm:p-5"
+    id="panel-raw"
+    data-item-panel="raw"
+    role="tabpanel"
+    aria-labelledby="tab-raw"
+    hidden
+  >
+    <pre class="max-h-[44rem] overflow-auto rounded-lg border border-white/10 bg-[#070707] p-4 font-mono text-sm leading-6 text-ink-900"><code>{body}</code></pre>
+  </div>
+
+  {
+    historyCount > 0 && (
+      <div
+        class="hidden p-4 sm:p-5"
+        id="panel-history"
+        data-item-panel="history"
+        role="tabpanel"
+        aria-labelledby="tab-history"
+        hidden
+      >
+        <slot name="history" />
+      </div>
+    )
+  }
+
+  <script
+    is:inline
+    type="application/json"
+    data-playground-data
+    set:html={JSON.stringify({ itemId, body, variables, examples })}
+  />
+</section>
+
+<script>
+  import './PromptPlayground.client';
+</script>
+
+<style>
+  :global([data-prompt-playground] .var-token) {
+    border-bottom: 1px dashed currentColor;
+    color: #65e4ad;
+    font-weight: 650;
+  }
+
+  :global([data-prompt-playground] .var-token.is-empty) {
+    font-style: italic;
+    font-weight: 500;
+  }
+
+  :global([data-prompt-playground] [data-var-group].is-active .field-input),
+  :global([data-prompt-playground] .var-token.is-active) {
+    border-color: rgb(101 228 173 / 0.45);
+    box-shadow: 0 0 0 2px rgb(101 228 173 / 0.14);
+  }
+
+  :global([data-prompt-playground] [data-var-group].is-missing .field-input) {
+    border-color: rgb(248 113 113 / 0.65);
+  }
+</style>

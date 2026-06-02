@@ -38,7 +38,6 @@ author: engineering-enablement
 version: 1.0.0
 createdAt: 2026-05-22T00:00:00.000Z
 updatedAt: 2026-05-22T00:00:00.000Z
-visibility: internal
 relatedItems:
   - gitlab-mr-description-rule
 ```
@@ -98,7 +97,6 @@ Collection `items` must reference existing prompt, rule, or skill IDs.
 - `maturity` must be `draft`, `reviewed`, `validated`, or `deprecated`.
 - `version` must be valid semver.
 - `createdAt` and `updatedAt` must be ISO date-time strings.
-- `visibility` must be `internal` or `restricted`.
 - `relatedItems` is optional but must reference existing IDs.
 
 ## Validation

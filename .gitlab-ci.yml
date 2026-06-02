@@ -17,6 +17,7 @@
 image: node:22
 
 variables:
+  GIT_DEPTH: "0"
   NPM_CONFIG_CACHE: .npm
   NPM_CONFIG_FUND: "false"
   NPM_CONFIG_AUDIT: "false"
@@ -69,12 +70,20 @@ validate_content:
   script:
     - npm run validate:content
 
+phase0_checks:
+  stage: validate
+  needs:
+    - install
+  script:
+    - npm run check:phase0
+
 build:
   stage: build
   needs:
     - install
     - lint
     - validate_content
+    - phase0_checks
   script:
     - npm run build
   artifacts:

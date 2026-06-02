@@ -1,0 +1,190 @@
+---
+interface Option {
+  id?: string;
+  label: string;
+}
+
+interface Props {
+  label: string;
+  field: string;
+  options: Option[];
+  placeholder?: string;
+  helpText?: string;
+  className?: string;
+}
+
+const { label, field, options, placeholder = '', helpText, className = '' } = Astro.props;
+const normalizedOptions = options.map((option) => option.label);
+---
+
+<div class:list={['text-sm font-semibold text-ink-900', className]} data-multi-combobox data-options={JSON.stringify(normalizedOptions)}>
+  <label>
+    {label}
+    <input class="sr-only" data-array-field={field} type="text" tabindex="-1" />
+  </label>
+
+  <div class="mt-1 rounded-md border border-white/10 bg-black/25 px-2 py-2 shadow-inner transition focus-within:border-brand/45 focus-within:ring-4 focus-within:ring-brand/10">
+    <div class="flex min-h-10 flex-wrap items-center gap-2" data-combobox-pills></div>
+    <input
+      class="min-w-[10rem] flex-1 border-0 bg-transparent px-1 py-1.5 text-sm font-medium text-white outline-none placeholder:text-white/35 focus:border-0 focus:outline-none focus:ring-0"
+      data-combobox-input
+      type="text"
+      placeholder={placeholder}
+      autocomplete="off"
+      role="combobox"
+      aria-expanded="false"
+    />
+  </div>
+
+  <div class="relative">
+    <div class="absolute z-30 mt-1 hidden max-h-56 w-full overflow-y-auto rounded-md border border-white/10 bg-[#171717] p-1 shadow-xl" data-combobox-menu></div>
+  </div>
+
+  {helpText && <span class="mt-1 block text-xs font-normal leading-5 text-ink-700">{helpText}</span>}
+</div>
+
+<script>
+  const normalize = (value: string): string => value.trim();
+
+  const parseValues = (value: string): string[] =>
+    value
+      .split(/[,\n]/)
+      .map((item) => item.trim())
+      .filter(Boolean);
+
+  const initCombobox = (root: HTMLElement): void => {
+    if (root.dataset.comboboxReady === 'true') return;
+    root.dataset.comboboxReady = 'true';
+
+    const hidden = root.querySelector<HTMLInputElement>('[data-array-field]');
+    const input = root.querySelector<HTMLInputElement>('[data-combobox-input]');
+    const pills = root.querySelector<HTMLElement>('[data-combobox-pills]');
+    const menu = root.querySelector<HTMLElement>('[data-combobox-menu]');
+    const options = JSON.parse(root.dataset.options ?? '[]') as string[];
+    const optionSet = new Set(options);
+    let values: string[] = [];
+
+    if (!hidden || !input || !pills || !menu) return;
+
+    const writeHidden = (): void => {
+      hidden.value = values.join(', ');
+      hidden.dispatchEvent(new Event('input', { bubbles: true }));
+      hidden.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+
+    const renderPills = (): void => {
+      pills.textContent = '';
+
+      for (const value of values) {
+        const pill = document.createElement('button');
+        const isNew = !optionSet.has(value);
+        pill.className = `inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-semibold ${
+          isNew ? 'border-amber-300/25 bg-amber-300/10 text-amber-200' : 'border-brand/25 bg-brand-muted text-brand'
+        }`;
+        pill.type = 'button';
+        pill.textContent = value;
+
+        if (isNew) {
+          const badge = document.createElement('span');
+          badge.className = 'text-[10px] uppercase tracking-wider text-amber-100/70';
+          badge.textContent = '(new)';
+          pill.append(badge);
+        }
+
+        pill.addEventListener('click', () => {
+          values = values.filter((item) => item !== value);
+          renderPills();
+          writeHidden();
+          input.focus();
+        });
+
+        pills.append(pill);
+      }
+    };
+
+    const closeMenu = (): void => {
+      menu.classList.add('hidden');
+      input.setAttribute('aria-expanded', 'false');
+    };
+
+    const commitValue = (rawValue: string): void => {
+      const value = normalize(rawValue);
+      if (!value || values.includes(value)) return;
+      values = [...values, value];
+      input.value = '';
+      renderPills();
+      writeHidden();
+      closeMenu();
+    };
+
+    const renderMenu = (): void => {
+      const query = input.value.trim().toLowerCase();
+      const matches = options.filter((option) => option.toLowerCase().includes(query) && !values.includes(option)).slice(0, 8);
+      menu.textContent = '';
+
+      if (!query && matches.length === 0) {
+        closeMenu();
+        return;
+      }
+
+      for (const match of matches) {
+        const button = document.createElement('button');
+        button.className = 'block w-full rounded px-2 py-1.5 text-left text-sm font-medium text-white/75 transition hover:bg-white/[0.06] hover:text-white';
+        button.type = 'button';
+        button.textContent = match;
+        button.addEventListener('click', () => commitValue(match));
+        menu.append(button);
+      }
+
+      if (query && !optionSet.has(input.value.trim()) && !values.includes(input.value.trim())) {
+        const createButton = document.createElement('button');
+        createButton.className = 'block w-full rounded px-2 py-1.5 text-left text-sm font-semibold text-amber-200 transition hover:bg-white/[0.06]';
+        createButton.type = 'button';
+        createButton.textContent = `Create "${input.value.trim()}"`;
+        createButton.addEventListener('click', () => commitValue(input.value));
+        menu.append(createButton);
+      }
+
+      menu.classList.toggle('hidden', menu.childElementCount === 0);
+      input.setAttribute('aria-expanded', String(menu.childElementCount > 0));
+    };
+
+    const syncFromHidden = (): void => {
+      values = parseValues(hidden.value);
+      renderPills();
+      renderMenu();
+    };
+
+    input.addEventListener('input', renderMenu);
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ',') {
+        event.preventDefault();
+        commitValue(input.value);
+        return;
+      }
+
+      if (event.key === 'Backspace' && !input.value && values.length > 0) {
+        values = values.slice(0, -1);
+        renderPills();
+        writeHidden();
+      }
+    });
+    input.addEventListener('focus', renderMenu);
+    hidden.addEventListener('change', syncFromHidden);
+
+    document.addEventListener('click', (event) => {
+      if (!root.contains(event.target as Node)) closeMenu();
+    });
+
+    syncFromHidden();
+  };
+
+  const init = (): void => {
+    for (const root of document.querySelectorAll<HTMLElement>('[data-multi-combobox]')) {
+      initCombobox(root);
+    }
+  };
+
+  document.addEventListener('DOMContentLoaded', init);
+  document.addEventListener('astro:page-load', init);
+</script>

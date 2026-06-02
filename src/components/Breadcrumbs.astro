@@ -1,12 +1,13 @@
 ---
 import { getCollectionById, getExploreItemById, getRoleById } from '@lib/content';
+import { stripBase, withBase } from '@lib/url';
 
 interface Crumb {
   label: string;
   href?: string;
 }
 
-const pathname = Astro.url.pathname;
+const pathname = stripBase(Astro.url.pathname);
 const sourceCollectionId = Astro.url.searchParams.get('collection');
 const segments = pathname.split('/').filter(Boolean);
 const titleCase = (value: string): string =>
@@ -26,15 +27,15 @@ const getCrumbs = (): Crumb[] => {
 
       if (sourceCollection?.items.includes(item?.id ?? id)) {
         return [
-          { label: 'Collections', href: '/collections/' },
-          { label: sourceCollection.title, href: `/collections/${sourceCollection.id}/` },
+          { label: 'Collections', href: withBase('/collections/') },
+          { label: sourceCollection.title, href: withBase(`/collections/${sourceCollection.id}/`) },
           { label: item?.title ?? titleCase(id) }
         ];
       }
     }
 
     return [
-      { label: 'Explore', href: '/explore/' },
+      { label: 'Explore', href: withBase('/explore/') },
       { label: item?.title ?? titleCase(id) }
     ];
   }
@@ -42,7 +43,7 @@ const getCrumbs = (): Crumb[] => {
   if (section === 'collections' && id) {
     const collection = getCollectionById(id);
     return [
-      { label: 'Collections', href: '/collections/' },
+      { label: 'Collections', href: withBase('/collections/') },
       { label: collection?.title ?? titleCase(id) }
     ];
   }
@@ -50,21 +51,21 @@ const getCrumbs = (): Crumb[] => {
   if (section === 'roles' && id) {
     const role = getRoleById(id);
     return [
-      { label: 'Roles', href: '/roles/' },
+      { label: 'Roles', href: withBase('/roles/') },
       { label: role?.title ?? titleCase(id) }
     ];
   }
 
   if (section === 'tools' && id) {
     return [
-      { label: 'Tools', href: '/tools/' },
+      { label: 'Tools', href: withBase('/tools/') },
       { label: titleCase(id) }
     ];
   }
 
   if (section === 'areas' && id) {
     return [
-      { label: 'Business Areas', href: '/areas/' },
+      { label: 'Business Areas', href: withBase('/areas/') },
       { label: titleCase(id) }
     ];
   }
@@ -78,7 +79,7 @@ const getCrumbs = (): Crumb[] => {
 
   return segments.map((segment, index) => ({
     label: segment === 'areas' ? 'Business Areas' : titleCase(segment),
-    href: index === segments.length - 1 ? undefined : `/${segments.slice(0, index + 1).join('/')}/`
+    href: index === segments.length - 1 ? undefined : withBase(`/${segments.slice(0, index + 1).join('/')}/`)
   }));
 };
 
@@ -90,7 +91,7 @@ const crumbs = getCrumbs();
     <nav class="border-b border-white/10 bg-[#151515]" aria-label="Breadcrumb">
       <ol class="flex w-full flex-wrap items-center gap-2 px-6 py-3 text-sm text-ink-700 lg:px-8">
         <li>
-          <a class="font-medium transition hover:text-[#65e4ad]" href="/">
+          <a class="font-medium transition hover:text-[#65e4ad]" href={withBase('/')}>
             Home
           </a>
         </li>

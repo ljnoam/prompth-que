@@ -3,6 +3,7 @@ import Badge from '@components/Badge.astro';
 import SectionHeader from '@components/SectionHeader.astro';
 import BaseLayout from '@layouts/BaseLayout.astro';
 import { getCollectionById, getCollectionItems, getCollections } from '@lib/content';
+import { withBase } from '@lib/url';
 
 export function getStaticPaths() {
   return getCollections().map((collection) => ({ params: { id: collection.id } }));
@@ -43,7 +44,7 @@ const items = getCollectionItems(collection.id);
                 <div>
                   <p class="eyebrow">Step {index + 1}</p>
                   <h3 class="mt-1 text-lg font-semibold text-ink-900">
-                    <a class="transition hover:text-[#65e4ad]" href={`/items/${item.id}/?collection=${collection.id}`}>
+                    <a class="transition hover:text-[#65e4ad]" href={withBase(`/items/${item.id}/?collection=${collection.id}`)}>
                       {item.title}
                     </a>
                   </h3>

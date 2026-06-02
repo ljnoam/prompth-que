@@ -2,7 +2,15 @@
 import BaseLayout from '@layouts/BaseLayout.astro';
 import CustomSelect from '@components/CustomSelect.astro';
 import GitLabAuthStatus from '@components/GitLabAuthStatus.astro';
-import { getAllExploreItems, getAllRoles } from '@lib/content';
+import MultiCombobox from '@components/MultiCombobox.astro';
+import {
+  getAllBusinessAreas,
+  getAllDomains,
+  getAllExploreItems,
+  getAllRoles,
+  getAllTags,
+  getAllTools
+} from '@lib/content';
 
 type ContributionType = 'prompt' | 'rule' | 'skill' | 'role' | 'collection';
 
@@ -26,21 +34,21 @@ const contentTypeCards: Array<{
     label: 'Prompt',
     summary: 'Reusable instruction users can paste into an AI assistant.',
     useWhen: 'Use for direct task instructions, review prompts, analysis prompts, or generation prompts.',
-    requiredFields: ['type', 'roles', 'tools', 'domains', 'businessAreas', 'maturity', 'author', 'version', 'dates', 'visibility']
+    requiredFields: ['type', 'roles', 'tools', 'domains', 'businessAreas', 'maturity', 'author', 'version', 'dates']
   },
   {
     type: 'rule',
     label: 'Rule',
     summary: 'Standard, constraint, checklist, or governance criterion.',
     useWhen: 'Use for quality gates, review criteria, naming rules, or compliance expectations.',
-    requiredFields: ['type', 'roles', 'tools', 'domains', 'businessAreas', 'maturity', 'author', 'version', 'dates', 'visibility']
+    requiredFields: ['type', 'roles', 'tools', 'domains', 'businessAreas', 'maturity', 'author', 'version', 'dates']
   },
   {
     type: 'skill',
     label: 'Skill',
     summary: 'Repeatable workflow or operating pattern for AI-assisted work.',
     useWhen: 'Use for procedures that combine context, steps, expected output, and verification.',
-    requiredFields: ['type', 'roles', 'tools', 'domains', 'businessAreas', 'maturity', 'author', 'version', 'dates', 'visibility']
+    requiredFields: ['type', 'roles', 'tools', 'domains', 'businessAreas', 'maturity', 'author', 'version', 'dates']
   },
   {
     type: 'role',
@@ -74,7 +82,6 @@ const editableItems = [
     version: item.version,
     createdAt: item.createdAt,
     updatedAt: item.updatedAt,
-    visibility: item.visibility,
     relatedItems: item.relatedItems,
     items: 'items' in item && Array.isArray(item.items) ? item.items : undefined,
     body: item.body
@@ -90,6 +97,12 @@ const editableItems = [
     body: role.body
   }))
 ];
+const roleOptions = getAllRoles().map((role) => ({ id: role.id, label: role.id }));
+const toolOptions = getAllTools().map((tool) => ({ id: tool.id, label: tool.label }));
+const domainOptions = getAllDomains().map((domain) => ({ id: domain.id, label: domain.label }));
+const businessAreaOptions = getAllBusinessAreas().map((area) => ({ id: area.id, label: area.label }));
+const tagOptions = getAllTags().map((tag) => ({ id: tag.id, label: tag.label }));
+const itemOptions = editableItems.map((item) => ({ id: item.id, label: item.id }));
 ---
 
 <BaseLayout title="Contribute | AI Reuse Library" description="Prepare a reusable AI asset contribution.">
@@ -193,26 +206,11 @@ const editableItems = [
         </p>
 
         <div class="mt-5 grid gap-4 md:grid-cols-2">
-          <label class="text-sm font-semibold text-ink-900">
-            Roles
-            <input class="field-input" data-array-field="roles" type="text" placeholder="product-owner, software-engineer" />
-          </label>
-          <label class="text-sm font-semibold text-ink-900">
-            Tools
-            <input class="field-input" data-array-field="tools" type="text" placeholder="Codex, GitLab" />
-          </label>
-          <label class="text-sm font-semibold text-ink-900">
-            Domains
-            <input class="field-input" data-array-field="domains" type="text" placeholder="software-engineering" />
-          </label>
-          <label class="text-sm font-semibold text-ink-900">
-            Business areas
-            <input class="field-input" data-array-field="businessAreas" type="text" placeholder="platform-engineering" />
-          </label>
-          <label class="text-sm font-semibold text-ink-900 md:col-span-2">
-            Tags
-            <input class="field-input" data-array-field="tags" type="text" placeholder="review, requirements, quality" />
-          </label>
+          <MultiCombobox label="Roles" field="roles" options={roleOptions} placeholder="product-owner" />
+          <MultiCombobox label="Tools" field="tools" options={toolOptions} placeholder="Codex" />
+          <MultiCombobox label="Domains" field="domains" options={domainOptions} placeholder="software-engineering" />
+          <MultiCombobox label="Business areas" field="businessAreas" options={businessAreaOptions} placeholder="platform-engineering" />
+          <MultiCombobox label="Tags" field="tags" options={tagOptions} placeholder="review" className="md:col-span-2" />
         </div>
       </section>
 
@@ -228,14 +226,6 @@ const editableItems = [
             Author
             <input class="field-input" data-field="author" type="text" placeholder="engineering-enablement" />
           </label>
-          <CustomSelect
-            label="Visibility"
-            dataField="visibility"
-            options={[
-              { value: 'internal', label: 'internal' },
-              { value: 'restricted', label: 'restricted' }
-            ]}
-          />
           <label class="text-sm font-semibold text-ink-900">
             Version
             <input class="field-input" data-field="version" type="text" value="1.0.0" />
@@ -249,11 +239,14 @@ const editableItems = [
             Updated at
             <input class="field-input" data-date-field="updatedAt" type="date" value={today} />
           </label>
-          <label class="text-sm font-semibold text-ink-900 md:col-span-2">
-            Related items
-            <input class="field-input" data-array-field="relatedItems" type="text" placeholder="existing-related-id, another-id" />
-            <span class="mt-1 block text-xs font-normal leading-5 text-ink-700">Optional. Use existing prompt, rule, skill, role, or collection IDs.</span>
-          </label>
+          <MultiCombobox
+            label="Related items"
+            field="relatedItems"
+            options={itemOptions}
+            placeholder="existing-related-id"
+            helpText="Optional. Use existing prompt, rule, skill, role, or collection IDs."
+            className="md:col-span-2"
+          />
         </div>
       </section>
 
@@ -265,18 +258,9 @@ const editableItems = [
         </p>
 
         <div class="mt-5 grid gap-4 md:grid-cols-2">
-          <label class="text-sm font-semibold text-ink-900">
-            Tags
-            <input class="field-input" data-array-field="tags" type="text" placeholder="engineering, review, delivery" />
-          </label>
-          <label class="text-sm font-semibold text-ink-900">
-            Related tools
-            <input class="field-input" data-array-field="relatedTools" type="text" placeholder="Codex, GitLab" />
-          </label>
-          <label class="text-sm font-semibold text-ink-900 md:col-span-2">
-            Related business areas
-            <input class="field-input" data-array-field="relatedBusinessAreas" type="text" placeholder="platform-engineering, delivery" />
-          </label>
+          <MultiCombobox label="Tags" field="tags" options={tagOptions} placeholder="engineering" />
+          <MultiCombobox label="Related tools" field="relatedTools" options={toolOptions} placeholder="Codex" />
+          <MultiCombobox label="Related business areas" field="relatedBusinessAreas" options={businessAreaOptions} placeholder="platform-engineering" className="md:col-span-2" />
         </div>
       </section>
 
@@ -288,26 +272,11 @@ const editableItems = [
         </p>
 
         <div class="mt-5 grid gap-4 md:grid-cols-2">
-          <label class="text-sm font-semibold text-ink-900">
-            Roles
-            <input class="field-input" data-array-field="roles" type="text" placeholder="product-owner, software-engineer" />
-          </label>
-          <label class="text-sm font-semibold text-ink-900">
-            Tools
-            <input class="field-input" data-array-field="tools" type="text" placeholder="Codex, GitLab, Polarion" />
-          </label>
-          <label class="text-sm font-semibold text-ink-900">
-            Domains
-            <input class="field-input" data-array-field="domains" type="text" placeholder="software-engineering, requirements-engineering" />
-          </label>
-          <label class="text-sm font-semibold text-ink-900">
-            Business areas
-            <input class="field-input" data-array-field="businessAreas" type="text" placeholder="product-management, platform-engineering" />
-          </label>
-          <label class="text-sm font-semibold text-ink-900">
-            Tags
-            <input class="field-input" data-array-field="tags" type="text" placeholder="delivery, review, backlog" />
-          </label>
+          <MultiCombobox label="Roles" field="roles" options={roleOptions} placeholder="product-owner" />
+          <MultiCombobox label="Tools" field="tools" options={toolOptions} placeholder="Codex" />
+          <MultiCombobox label="Domains" field="domains" options={domainOptions} placeholder="software-engineering" />
+          <MultiCombobox label="Business areas" field="businessAreas" options={businessAreaOptions} placeholder="product-management" />
+          <MultiCombobox label="Tags" field="tags" options={tagOptions} placeholder="delivery" />
           <CustomSelect label="Maturity" dataCollectionField="maturity" options={maturityOptions} />
           <label class="text-sm font-semibold text-ink-900 md:col-span-2">
             Items
@@ -360,6 +329,16 @@ const editableItems = [
       </section>
 
       <section class="surface rounded-lg p-5">
+        <p class="eyebrow">Suggestions</p>
+        <h2 class="mt-2 text-lg font-semibold text-ink-900">Contribution linter</h2>
+        <div class="mt-4 rounded-md border border-dashed border-white/10 bg-white/[0.035] p-3 text-sm leading-6 text-ink-700" id="lint-state">
+          Fill the form to receive writing suggestions.
+        </div>
+        <ul class="mt-3 space-y-2 text-sm leading-6" id="lint-issues"></ul>
+        <p class="mt-3 text-xs leading-5 text-white/45">All looks good? Submit anyway. Only errors block submission.</p>
+      </section>
+
+      <section class="surface rounded-lg p-5">
         <p class="eyebrow">Markdown preview</p>
         <h2 class="mt-2 text-lg font-semibold text-ink-900">Live output</h2>
         <textarea class="mt-4 min-h-96 w-full rounded-md border border-white/10 bg-black/30 p-3 font-mono text-xs leading-6 text-ink-50 shadow-inner" id="markdown-preview" readonly></textarea>
@@ -383,8 +362,17 @@ const editableItems = [
 
   <script is:inline type="application/json" id="contribution-edit-data" set:html={JSON.stringify(editableItems)} />
   <script is:inline type="application/json" id="contribution-type-data" set:html={JSON.stringify(contentTypeCards)} />
+  <script is:inline type="application/json" id="contribution-taxonomy-data" set:html={JSON.stringify({
+    roles: roleOptions.map((option) => option.label),
+    tools: toolOptions.map((option) => option.label),
+    domains: domainOptions.map((option) => option.label),
+    businessAreas: businessAreaOptions.map((option) => option.label),
+    tags: tagOptions.map((option) => option.label)
+  })} />
   <script>
+    import confetti from 'canvas-confetti';
     import { DEFAULT_TARGET_BRANCH } from '../../../src/lib/config';
+    import { lintContribution, type ExistingTaxonomies, type LintIssue } from '../../../src/lib/contribute-linter';
     import { getAccessToken } from '../../../src/lib/gitlabAuth';
     import { createBranch, createFile, createMergeRequest, fileExists, getProjectInfo, updateFile } from '../../../src/lib/gitlabApi';
     import { collectionSchema, reuseAssetSchema, roleSchema } from '../../../schemas/content';
@@ -415,7 +403,6 @@ const editableItems = [
       version?: string;
       createdAt?: string;
       updatedAt?: string;
-      visibility?: string;
       relatedItems?: string[];
       relatedTools?: string[];
       relatedBusinessAreas?: string[];
@@ -428,6 +415,8 @@ const editableItems = [
     const targetPath = document.querySelector<HTMLElement>('#target-path');
     const validationState = document.querySelector<HTMLElement>('#validation-state');
     const validationErrors = document.querySelector<HTMLUListElement>('#validation-errors');
+    const lintState = document.querySelector<HTMLElement>('#lint-state');
+    const lintIssues = document.querySelector<HTMLUListElement>('#lint-issues');
     const copyButton = document.querySelector<HTMLButtonElement>('#copy-markdown');
     const downloadButton = document.querySelector<HTMLButtonElement>('#download-markdown');
     const submitButton = document.querySelector<HTMLButtonElement>('#submit-gitlab');
@@ -435,6 +424,7 @@ const editableItems = [
     const mergeRequestLink = document.querySelector<HTMLAnchorElement>('#merge-request-link');
     const editDataElement = document.querySelector<HTMLScriptElement>('#contribution-edit-data');
     const typeDataElement = document.querySelector<HTMLScriptElement>('#contribution-type-data');
+    const taxonomyDataElement = document.querySelector<HTMLScriptElement>('#contribution-taxonomy-data');
     const selectedTypeLabel = document.querySelector<HTMLElement>('#selected-type-label');
     const typePurposeTitle = document.querySelector<HTMLElement>('#type-purpose-title');
     const typePurposeCopy = document.querySelector<HTMLElement>('#type-purpose-copy');
@@ -444,6 +434,10 @@ const editableItems = [
     const modelSummary = document.querySelector<HTMLElement>('#model-summary');
     const todayValue = new Date().toISOString().slice(0, 10);
     const parsedTypeCards = typeDataElement?.textContent ? (JSON.parse(typeDataElement.textContent) as TypeCard[]) : [];
+    const existingTaxonomies = taxonomyDataElement?.textContent
+      ? (JSON.parse(taxonomyDataElement.textContent) as ExistingTaxonomies)
+      : { roles: [], tools: [], domains: [], businessAreas: [], tags: [] };
+    let lintTimer: number | undefined;
     let idEdited = false;
     let bodyEdited = false;
     let lastInsertedTemplate = '';
@@ -549,8 +543,12 @@ const editableItems = [
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-+|-+$/g, '');
 
-    const getInput = (selector: string): HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null =>
-      document.querySelector(selector);
+    const isVisibleField = (element: Element): boolean => !element.closest('[hidden]');
+
+    const getInput = (selector: string): HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null => {
+      const fields = [...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(selector)];
+      return fields.find(isVisibleField) ?? fields[0] ?? null;
+    };
 
     const getType = (): ContentType =>
       (document.querySelector<HTMLInputElement>('input[name="contentType"]:checked')?.value ?? 'prompt') as ContentType;
@@ -671,7 +669,6 @@ const editableItems = [
           version: getScalar('version') || '1.0.0',
           createdAt: getDate('createdAt'),
           updatedAt: getDate('updatedAt'),
-          visibility: getScalar('visibility') || 'internal',
           relatedItems: getArray('relatedItems')
         }
       };
@@ -734,7 +731,7 @@ const editableItems = [
             ? 'Role schema: identity, tags, related tools, and related business areas.'
             : type === 'collection'
               ? 'Collection schema: taxonomy, ordered item references, and maturity.'
-              : 'Asset schema: taxonomy, lifecycle metadata, visibility, dates, and related items.';
+              : 'Asset schema: taxonomy, lifecycle metadata, dates, and related items.';
       }
 
       if (!typeRequiredFields) {
@@ -776,6 +773,71 @@ const editableItems = [
       }
     };
 
+    const renderLintIssues = (issues: LintIssue[]): void => {
+      if (lintState) {
+        const errorCount = issues.filter((issue) => issue.level === 'error').length;
+        const warningCount = issues.filter((issue) => issue.level === 'warning').length;
+        const suggestionCount = issues.filter((issue) => issue.level === 'suggestion').length;
+
+        lintState.textContent =
+          issues.length === 0
+            ? 'No linter suggestions right now.'
+            : `${errorCount} error${errorCount === 1 ? '' : 's'}, ${warningCount} warning${warningCount === 1 ? '' : 's'}, ${suggestionCount} suggestion${suggestionCount === 1 ? '' : 's'}.`;
+        lintState.className =
+          errorCount > 0
+            ? 'mt-4 rounded-md border border-rose-400/35 bg-rose-400/10 p-3 text-sm leading-6 text-rose-200'
+            : warningCount > 0
+              ? 'mt-4 rounded-md border border-amber-300/35 bg-amber-300/10 p-3 text-sm leading-6 text-amber-200'
+              : 'mt-4 rounded-md border border-white/10 bg-white/[0.035] p-3 text-sm leading-6 text-ink-700';
+      }
+
+      if (!lintIssues) {
+        return;
+      }
+
+      lintIssues.innerHTML = '';
+
+      for (const issue of issues) {
+        const item = document.createElement('li');
+        const levelClass =
+          issue.level === 'error'
+            ? 'border-rose-400/25 bg-rose-400/10 text-rose-200'
+            : issue.level === 'warning'
+              ? 'border-amber-300/25 bg-amber-300/10 text-amber-200'
+              : 'border-white/10 bg-white/[0.035] text-ink-700';
+        item.className = `rounded-md border p-3 ${levelClass}`;
+
+        const title = document.createElement('p');
+        title.className = 'font-semibold';
+        title.textContent = `${issue.level.toUpperCase()} / ${issue.field}`;
+
+        const message = document.createElement('p');
+        message.className = 'mt-1';
+        message.textContent = issue.message;
+
+        item.append(title, message);
+
+        if (issue.fixHint) {
+          const hint = document.createElement('p');
+          hint.className = 'mt-1 text-xs opacity-80';
+          hint.textContent = issue.fixHint;
+          item.append(hint);
+        }
+
+        lintIssues.append(item);
+      }
+    };
+
+    const runLinter = (): void => {
+      const { type, frontmatter, body } = buildFrontmatter();
+      renderLintIssues(lintContribution({ type, frontmatter, body, existingTaxonomies }));
+    };
+
+    const scheduleLinter = (): void => {
+      window.clearTimeout(lintTimer);
+      lintTimer = window.setTimeout(runLinter, 300);
+    };
+
     const updatePreview = (): void => {
       const type = getType();
       updateVisibleSections();
@@ -797,6 +859,7 @@ const editableItems = [
 
       updateTargetPath(type, String(frontmatter.id));
       updateValidation(validation.success, validation.errors);
+      scheduleLinter();
     };
 
     const showExportStatus = (message: string): void => {
@@ -809,6 +872,18 @@ const editableItems = [
       window.setTimeout(() => {
         exportStatus.hidden = true;
       }, 1800);
+    };
+
+    const celebrateSuccess = (): void => {
+      const isFirst = window.localStorage.getItem('promptHub:hasContributed') !== 'true';
+      confetti({
+        particleCount: isFirst ? 150 : 60,
+        spread: 70,
+        origin: { y: 0.6 },
+        colors: ['#65e4ad', '#7ee7b7', '#ffffff']
+      });
+      window.localStorage.setItem('promptHub:hasContributed', 'true');
+      showExportStatus(isFirst ? 'Welcome to the catalog.' : 'Merge request created.');
     };
 
     const setSubmitState = (state: 'idle' | 'loading' | 'success' | 'error', message?: string): void => {
@@ -852,6 +927,23 @@ const editableItems = [
       if (!validation.success) {
         setSubmitState('error', 'Fix validation errors before submitting.');
         return;
+      }
+
+      const lintIssues = lintContribution({ type, frontmatter, body, existingTaxonomies });
+      renderLintIssues(lintIssues);
+
+      if (lintIssues.some((issue) => issue.level === 'error')) {
+        setSubmitState('error', 'Fix linter errors before submitting.');
+        return;
+      }
+
+      if (lintIssues.some((issue) => issue.level === 'warning')) {
+        const shouldContinue = window.confirm('The contribution linter found warnings. Submit anyway?');
+
+        if (!shouldContinue) {
+          setSubmitState('error', 'Review linter warnings before submitting.');
+          return;
+        }
       }
 
       if (!getAccessToken()) {
@@ -917,7 +1009,8 @@ const editableItems = [
           mergeRequestLink.hidden = false;
         }
 
-        setSubmitState('success', 'Merge request created.');
+        setSubmitState('success');
+        celebrateSuccess();
       } catch (error) {
         setSubmitState('error', error instanceof Error ? error.message : 'GitLab submission failed.');
       }
@@ -1007,7 +1100,6 @@ const editableItems = [
       setInputValue('[data-array-field="tags"]', item.tags?.join(', ') ?? '');
       setInputValue('[data-field="author"]', item.author ?? '');
       setInputValue('[data-field="version"]', item.version ?? '1.0.0');
-      setInputValue('[data-field="visibility"]', item.visibility ?? 'internal');
       setInputValue('[data-field="maturity"]', item.maturity ?? 'draft');
       setInputValue('[data-date-field="createdAt"]', toDateInputValue(item.createdAt));
       setInputValue('[data-date-field="updatedAt"]', todayValue);

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none" aria-hidden="true">
+  <defs>
+    <radialGradient id="mascotGlow" cx="50%" cy="40%" r="60%">
+      <stop offset="0%" stop-color="#65e4ad" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#65e4ad" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <circle cx="100" cy="100" r="96" fill="url(#mascotGlow)" />
+  <circle cx="100" cy="100" r="68" fill="#0f1411" stroke="#65e4ad" stroke-opacity="0.55" stroke-width="2" />
+  <path d="M70 78 L100 60 L130 78 L130 122 L100 140 L70 122 Z" fill="none" stroke="#65e4ad" stroke-width="3" stroke-linejoin="round" />
+  <circle cx="100" cy="100" r="14" fill="#65e4ad" />
+  <circle cx="100" cy="100" r="6" fill="#0f1411" />
+  <path d="M58 100 L42 100 M158 100 L142 100 M100 42 L100 58 M100 158 L100 142" stroke="#65e4ad" stroke-opacity="0.5" stroke-width="2" stroke-linecap="round" />
+</svg>

@@ -1,5 +1,6 @@
 import process from 'node:process';
 import mdx from '@astrojs/mdx';
+import sitemap from '@astrojs/sitemap';
 import tailwind from '@astrojs/tailwind';
 import { defineConfig } from 'astro/config';
 
@@ -19,7 +20,7 @@ const normalizeBase = (value) => {
   return trimmed.endsWith('/') ? trimmed : `${trimmed}/`;
 };
 
-const site = process.env.PUBLIC_SITE_URL || undefined;
+const site = process.env.PUBLIC_SITE_URL || 'http://localhost';
 const base = normalizeBase(process.env.PUBLIC_SITE_BASE);
 
 export default defineConfig({
@@ -27,6 +28,7 @@ export default defineConfig({
   base,
   integrations: [
     mdx(),
+    sitemap(),
     tailwind({
       applyBaseStyles: false
     })

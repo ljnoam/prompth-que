@@ -1,0 +1,78 @@
+---
+interface Props {
+  contributionsByDay: Record<string, number>;
+}
+
+const { contributionsByDay } = Astro.props;
+const square = 11;
+const gap = 2;
+const step = square + gap;
+const weeks = 53;
+const rows = 7;
+const today = new Date();
+const end = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+const start = new Date(end);
+start.setDate(end.getDate() - weeks * rows + 1);
+
+const dateKey = (date: Date): string => date.toISOString().slice(0, 10);
+const formatDate = (date: Date): string =>
+  date.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric'
+  });
+
+const days = Array.from({ length: weeks * rows }, (_, index) => {
+  const date = new Date(start);
+  date.setDate(start.getDate() + index);
+  const key = dateKey(date);
+  return { date, key, count: contributionsByDay[key] ?? 0 };
+});
+
+const intensity = (count: number): string => {
+  if (count === 0) return 'rgb(255 255 255 / 0.035)';
+  if (count <= 1) return 'rgb(101 228 173 / 0.2)';
+  if (count <= 3) return 'rgb(101 228 173 / 0.4)';
+  if (count <= 6) return 'rgb(101 228 173 / 0.7)';
+  return 'rgb(101 228 173 / 1)';
+};
+
+const monthLabels = days.reduce<Array<{ label: string; x: number }>>((labels, day, index) => {
+  if (day.date.getDate() !== 1) return labels;
+  labels.push({ label: day.date.toLocaleDateString('en-US', { month: 'short' }), x: Math.floor(index / rows) * step });
+  return labels;
+}, []);
+---
+
+<div class="overflow-x-auto">
+  <svg class="min-w-[720px] max-w-full" viewBox={`0 0 ${weeks * step + 24} 112`} role="img" aria-label="Contribution graph for the last year">
+    {
+      monthLabels.map((month) => (
+        <text x={month.x} y="10" fill="rgb(237 237 237 / 0.45)" font-size="10" font-family="system-ui">
+          {month.label}
+        </text>
+      ))
+    }
+    {
+      days.map((day, index) => (
+        <rect
+          x={Math.floor(index / rows) * step}
+          y={(index % rows) * step + 18}
+          width={square}
+          height={square}
+          rx="2"
+          fill={intensity(day.count)}
+          data-date={day.key}
+          data-count={day.count}
+        >
+          <title>{`${day.count} contribution${day.count === 1 ? '' : 's'} on ${formatDate(day.date)}`}</title>
+        </rect>
+      ))
+    }
+    <text x="0" y="108" fill="rgb(237 237 237 / 0.45)" font-size="10" font-family="system-ui">Less</text>
+    {[0, 1, 3, 6, 7].map((count, index) => (
+      <rect x={36 + index * 15} y="99" width={square} height={square} rx="2" fill={intensity(count)} />
+    ))}
+    <text x="114" y="108" fill="rgb(237 237 237 / 0.45)" font-size="10" font-family="system-ui">More</text>
+  </svg>
+</div>

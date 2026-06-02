@@ -22,7 +22,6 @@ author: engineering-enablement
 version: 1.0.0
 createdAt: 2026-05-22T00:00:00.000Z
 updatedAt: 2026-05-22T00:00:00.000Z
-visibility: internal
 relatedItems:
   - software-engineer-code-review
   - product-owner-story-refinement

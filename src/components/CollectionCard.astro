@@ -1,5 +1,6 @@
 ---
 import type { CatalogCollection } from '../types/content';
+import { withBase } from '../lib/url';
 import Badge from './Badge.astro';
 
 interface Props {
@@ -16,7 +17,7 @@ const { collection, itemCount = collection.items.length } = Astro.props;
     <Badge label={collection.maturity} tone="maturity" />
   </div>
   <h2 class="mt-4 text-lg font-semibold text-ink-900">
-    <a class="transition hover:text-[#65e4ad]" href={`/collections/${collection.id}/`}>{collection.title}</a>
+    <a class="transition hover:text-[#65e4ad]" href={withBase(`/collections/${collection.id}/`)}>{collection.title}</a>
   </h2>
   <p class="mt-2 text-sm leading-6 text-ink-700">{collection.summary}</p>
   <div class="mt-4 flex flex-wrap gap-2">

@@ -1,3 +1,5 @@
+import { withBase } from './url';
+
 export interface NavigationItem {
   label: string;
   href: string;
@@ -7,32 +9,42 @@ export interface NavigationItem {
 export const mainNavigation: NavigationItem[] = [
   {
     label: 'Explore',
-    href: '/explore/',
+    href: withBase('/explore/'),
     description: 'Browse reusable prompts, rules, skills, and related assets.'
   },
   {
     label: 'Roles',
-    href: '/roles/',
+    href: withBase('/roles/'),
     description: 'Find assets organized by contributor or consumer role.'
   },
   {
     label: 'Tools',
-    href: '/tools/',
+    href: withBase('/tools/'),
     description: 'Filter reusable assets by AI tool, IDE, or platform.'
   },
   {
     label: 'Business Areas',
-    href: '/areas/',
+    href: withBase('/areas/'),
     description: 'Navigate assets through product, engineering, security, and operations contexts.'
   },
   {
+    label: 'Activity',
+    href: withBase('/activity/'),
+    description: 'See recent contributions across the catalog.'
+  },
+  {
+    label: 'Contributors',
+    href: withBase('/contributors/'),
+    description: 'Recognize catalog contributors and their badges.'
+  },
+  {
     label: 'Collections',
-    href: '/collections/',
+    href: withBase('/collections/'),
     description: 'Open curated groups of prompts, rules, skills, and roles.'
   },
   {
     label: 'Contribute',
-    href: '/contribute/',
+    href: withBase('/contribute/'),
     description: 'Prepare a validated Markdown contribution for review.'
   }
 ];

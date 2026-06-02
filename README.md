@@ -95,7 +95,6 @@ author: engineering-enablement
 version: 1.0.0
 createdAt: 2026-05-22T00:00:00.000Z
 updatedAt: 2026-05-22T00:00:00.000Z
-visibility: internal
 relatedItems:
   - gitlab-mr-description-rule
 ```
@@ -296,6 +295,7 @@ GitLab integration (optional, enables `/contribute` merge requests):
 ```txt
 PUBLIC_GITLAB_BASE_URL=https://gitlab.com
 PUBLIC_GITLAB_PROJECT_ID=<project-id>
+PUBLIC_GITLAB_PROJECT_PATH=<group>/<project>
 PUBLIC_GITLAB_CLIENT_ID=<oauth-application-id>
 PUBLIC_GITLAB_REDIRECT_URI=http://localhost:4321/auth/callback/
 ```

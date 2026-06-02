@@ -1,0 +1,90 @@
+---
+import { exportFormats } from '@lib/exporters';
+import { externalTargets } from '@lib/external-targets';
+
+interface Props {
+  prompt: string;
+  title: string;
+  version: string;
+  url: string;
+}
+
+const { prompt, title, version, url } = Astro.props;
+---
+
+<div class="relative flex flex-wrap gap-2" data-export-actions>
+  <textarea class="sr-only" data-export-prompt>{prompt}</textarea>
+  <script is:inline type="application/json" data-export-meta set:html={JSON.stringify({ title, version, url })} />
+
+  <div class="relative inline-flex">
+    <button class="ghost-action rounded-r-none" data-export-primary type="button">Copy filled prompt</button>
+    <button
+      class="ghost-action rounded-l-none border-l-0 px-2"
+      data-menu-trigger="copy"
+      type="button"
+      aria-haspopup="menu"
+      aria-expanded="false"
+      aria-label="Copy as"
+    >
+      v
+    </button>
+    <div class="export-menu hidden" data-menu="copy" role="menu">
+      {exportFormats.map((format) => <button data-copy-format={format.id} type="button" role="menuitem">{format.label}</button>)}
+    </div>
+  </div>
+
+  <div class="relative inline-flex">
+    <button class="ghost-action" data-menu-trigger="open" type="button" aria-haspopup="menu" aria-expanded="false">
+      Open in v
+    </button>
+    <div class="export-menu hidden" data-menu="open" role="menu">
+      {externalTargets.map((target) => <button data-open-target={target.id} type="button" role="menuitem">{target.label}</button>)}
+    </div>
+  </div>
+
+  <p class="w-full text-xs font-medium text-brand" data-export-status aria-live="polite"></p>
+</div>
+
+<script>
+  import './ExportActions.client';
+</script>
+
+<style>
+  :global(.export-menu) {
+    background: #171717;
+    border: 1px solid rgb(255 255 255 / 0.1);
+    border-radius: 0.5rem;
+    box-shadow: 0 1rem 2rem rgb(0 0 0 / 0.35);
+    display: grid;
+    gap: 0.125rem;
+    min-width: 11rem;
+    padding: 0.35rem;
+    position: absolute;
+    right: 0;
+    top: calc(100% + 0.4rem);
+    z-index: 30;
+  }
+
+  :global(.export-menu.hidden) {
+    display: none;
+  }
+
+  :global(.export-menu button) {
+    border-radius: 0.375rem;
+    color: rgb(255 255 255 / 0.75);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    padding: 0.5rem 0.65rem;
+    text-align: left;
+    transition:
+      background-color 160ms ease,
+      color 160ms ease;
+  }
+
+  :global(.export-menu button:hover),
+  :global(.export-menu button:focus-visible) {
+    background: rgb(255 255 255 / 0.07);
+    color: #ffffff;
+    outline: none;
+  }
+</style>

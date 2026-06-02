@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '@layouts/BaseLayout.astro';
+import { withBase } from '@lib/url';
 ---
 
 <BaseLayout title="Page not found | AI Reuse Library" description="The requested catalog page could not be found.">
@@ -11,10 +12,10 @@ import BaseLayout from '@layouts/BaseLayout.astro';
       content library yet.
     </p>
     <div class="mt-8 flex flex-wrap justify-center gap-3">
-      <a class="btn-primary" href="/explore/">
+      <a class="btn-primary" href={withBase('/explore/')}>
         Explore catalog
       </a>
-      <a class="btn-secondary" href="/contribute/">
+      <a class="btn-secondary" href={withBase('/contribute/')}>
         Open contribution guide
       </a>
     </div>

@@ -1,8 +1,10 @@
 ---
 import Breadcrumbs from '@components/Breadcrumbs.astro';
 import GlobalSearch from '@components/GlobalSearch.astro';
+import ShortcutsModal from '@components/ShortcutsModal.astro';
 import SiteFooter from '@components/SiteFooter.astro';
 import SiteSidebar from '@components/SiteSidebar.astro';
+import { assetUrl } from '@lib/url';
 import '../styles/global.css';
 
 interface Props {
@@ -22,8 +24,8 @@ const browserTitle = pageTitle ? `${pageTitle} | ${siteName}` : siteName;
     <meta charset="UTF-8" />
     <meta name="description" content={description} />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" type="image/png" href="/favicon.png" />
-    <link rel="shortcut icon" type="image/png" href="/favicon.png" />
+    <link rel="icon" type="image/png" href={assetUrl('/favicon.png')} />
+    <link rel="shortcut icon" type="image/png" href={assetUrl('/favicon.png')} />
     <title>{browserTitle}</title>
   </head>
   <body class="min-h-screen text-ink-900 antialiased">
@@ -36,5 +38,6 @@ const browserTitle = pageTitle ? `${pageTitle} | ${siteName}` : siteName;
       <SiteFooter />
     </div>
     <GlobalSearch />
+    <ShortcutsModal />
   </body>
 </html>

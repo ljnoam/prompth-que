@@ -1,125 +1,522 @@
 ---
 import Badge from '@components/Badge.astro';
-import FavoriteButton from '@components/FavoriteButton.astro';
+import CollectionCard from '@components/CollectionCard.astro';
 import BaseLayout from '@layouts/BaseLayout.astro';
-import { getAllExploreItems, getCollectionItems, getCollections } from '@lib/content';
-import { mainNavigation } from '@lib/navigation';
+import {
+  getAllBusinessAreas,
+  getAllExploreItems,
+  getAllItems,
+  getAllRoles,
+  getAllTools,
+  getCollectionItems,
+  getCollections
+} from '@lib/content';
+import { getActivity, getAllAuthors, getAllFileHistories } from '@lib/git';
+import { assetUrl, withBase } from '@lib/url';
 
-const latestItems = getAllExploreItems()
-  .filter((item) => item.createdAt)
-  .sort((first, second) => new Date(second.createdAt ?? '').getTime() - new Date(first.createdAt ?? '').getTime())
-  .slice(0, 4);
+const allExplore = getAllExploreItems();
+const allItems = getAllItems();
+const histories = getAllFileHistories();
+const historyById = new Map(histories.map((history) => [history.contentId, history]));
 
-const recommendedCollections = getCollections()
-  .sort((first, second) => getCollectionItems(second.id).length - getCollectionItems(first.id).length)
+const itemsCount = allItems.length;
+const allAuthors = getAllAuthors();
+const contributorsCount = allAuthors.length;
+const activity = getActivity(500);
+const lastUpdateIso = activity[0]?.date;
+
+const formatRelative = (iso?: string): string => {
+  if (!iso) return 'just now';
+  const diff = Date.now() - new Date(iso).getTime();
+  const minutes = Math.floor(diff / 60_000);
+  if (minutes < 60) return `${Math.max(1, minutes)}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 30) return `${days}d ago`;
+  const months = Math.floor(days / 30);
+  return `${months}mo ago`;
+};
+
+const lastUpdateLabel = formatRelative(lastUpdateIso);
+
+// Prompt of the day — deterministic per day across validated/reviewed prompts.
+const todayKey = new Date().toISOString().slice(0, 10);
+const seed = [...todayKey].reduce((sum, char) => sum + char.charCodeAt(0), 0);
+const potdCandidates = allItems.filter(
+  (item) => item.type === 'prompt' && (item.maturity === 'validated' || item.maturity === 'reviewed')
+);
+const potd = potdCandidates.length > 0 ? potdCandidates[seed % potdCandidates.length] : undefined;
+
+// Recently added — sorted by git createdAt with frontmatter fallback.
+const recentlyAdded = allExplore
+  .map((item) => ({
+    item,
+    createdAt: historyById.get(item.id)?.createdAt ?? item.createdAt
+  }))
+  .filter((entry): entry is { item: typeof entry.item; createdAt: string } => Boolean(entry.createdAt))
+  .sort((first, second) => new Date(second.createdAt).getTime() - new Date(first.createdAt).getTime())
+  .slice(0, 6);
+
+// Trending — items with the most commits in the last 30 days.
+const trendingCutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+const commitCounts = new Map<string, number>();
+for (const entry of activity) {
+  if (new Date(entry.date).getTime() < trendingCutoff) continue;
+  for (const id of entry.contentIds) {
+    commitCounts.set(id, (commitCounts.get(id) ?? 0) + 1);
+  }
+}
+const trending = allExplore
+  .map((item) => ({ item, count: commitCounts.get(item.id) ?? 0 }))
+  .filter((entry) => entry.count > 0)
+  .sort(
+    (first, second) =>
+      second.count - first.count || first.item.title.localeCompare(second.item.title)
+  )
+  .slice(0, 6);
+
+// Featured collections.
+const featuredCollections = getCollections()
+  .map((collection) => ({ collection, count: getCollectionItems(collection.id).length }))
+  .sort((first, second) => second.count - first.count)
   .slice(0, 3);
 
-const toLabel = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
+// Top contributors of the month.
+const monthCutoff = new Date();
+monthCutoff.setDate(monthCutoff.getDate() - 30);
+const topContributors = allAuthors
+  .map((author) => {
+    const windowCount = Object.entries(author.contributionsByDay).reduce(
+      (sum, [day, count]) => (new Date(`${day}T00:00:00`) >= monthCutoff ? sum + count : sum),
+      0
+    );
+    return { author, windowCount };
+  })
+  .filter((entry) => entry.windowCount > 0)
+  .sort(
+    (first, second) =>
+      second.windowCount - first.windowCount || first.author.username.localeCompare(second.author.username)
+  )
+  .slice(0, 3);
+
+// Browse-by tiles.
+const browseBy = [
+  {
+    label: 'Roles',
+    href: withBase('/roles/'),
+    description: 'Find assets by job-to-be-done.',
+    count: getAllRoles().length
+  },
+  {
+    label: 'Tools',
+    href: withBase('/tools/'),
+    description: 'Pivot by IDE, platform, or AI tool.',
+    count: getAllTools().length
+  },
+  {
+    label: 'Business Areas',
+    href: withBase('/areas/'),
+    description: 'Browse by product, engineering, security, operations.',
+    count: getAllBusinessAreas().length
+  },
+  {
+    label: 'Collections',
+    href: withBase('/collections/'),
+    description: 'Curated bundles of prompts, rules, and skills.',
+    count: getCollections().length
+  }
+];
+
+const toLabel = (value: string): string => value.charAt(0).toUpperCase() + value.slice(1);
+
+const avatarText = (username: string): string =>
+  username
+    .split(/[-_.\s]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('') || '@';
+
+const categoryIcons: Record<string, string> = {
+  'Roles': `<svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-[#65e4ad]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+  'Tools': `<svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-[#65e4ad]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></svg>`,
+  'Business Areas': `<svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-[#65e4ad]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="7" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>`,
+  'Collections': `<svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-[#65e4ad]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polygon points="2 17 12 22 22 17"/><polygon points="2 12 12 17 22 12"/></svg>`
+};
 ---
 
 <BaseLayout
   title="AI Reuse Library"
-  description="A static internal catalog for reusable AI prompts, rules, skills, roles, and collections."
+  description="The Thales catalog for reusable AI prompts, rules, and skills."
 >
   <section class="border-b border-white/10 bg-white/[0.025]">
-    <div class="grid w-full gap-10 px-6 py-14 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:px-8 lg:py-16">
+    <div class="grid w-full gap-10 px-6 py-14 lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:px-8 lg:py-20">
       <div>
         <p class="eyebrow">Internal AI reuse catalog</p>
-        <h1 class="mt-4 max-w-3xl text-4xl font-semibold tracking-tight text-ink-900 md:text-5xl">
-          AI Reuse Library
+        <h1 class="mt-4 max-w-3xl text-4xl font-semibold leading-tight tracking-tight text-ink-900 md:text-5xl">
+          The Thales catalog for<br />reusable AI prompts, rules, and skills.
         </h1>
         <p class="mt-5 max-w-2xl text-lg leading-8 text-ink-700">
-          A fully static library for teams to reference, search, explore, and contribute reusable prompts,
-          rules, skills, roles, and collections for AI-assisted engineering and product work.
+          Search, copy, and contribute battle-tested prompts, rules, skills, and roles —
+          all stored as Markdown in Git, all free to remix.
         </p>
         <div class="mt-8 flex flex-wrap gap-3">
-          <a
-            class="btn-primary"
-            href="/explore/"
-          >
-            Explore library
-          </a>
-          <a
-            class="btn-secondary"
-            href="/contribute/"
-          >
-            Contribute
-          </a>
+          <a class="btn-primary shadow-[0_4px_12px_rgba(101,228,173,0.15)] hover:shadow-[0_4px_20px_rgba(101,228,173,0.3)] transition-all duration-300" href={withBase('/explore/')}>Browse the catalog</a>
+          <a class="btn-secondary transition-all duration-300" href={withBase('/contribute/')}>+ Contribute</a>
         </div>
+
+        <dl
+          class="mt-10 grid max-w-xl grid-cols-3 gap-4 border-t border-white/10 pt-6"
+          data-stats-root
+        >
+          <div class="relative overflow-hidden rounded-xl border border-white/10 bg-white/[0.02] p-4 transition-all duration-300 hover:border-brand/40 hover:bg-brand/[0.02] group">
+            <div class="absolute -right-2 -bottom-2 text-[#65e4ad]/5 opacity-10 group-hover:opacity-25 group-hover:scale-110 transition-all duration-300 pointer-events-none">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-16 h-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            </div>
+            <dt class="eyebrow flex items-center gap-1.5 text-white/50">
+              <span class="h-1.5 w-1.5 rounded-full bg-[#65e4ad]"></span>
+              Items
+            </dt>
+            <dd class="mt-2 text-3xl font-bold tracking-tight text-ink-900">
+              <span data-stat-counter data-stat-target={itemsCount}>{itemsCount}</span>
+            </dd>
+          </div>
+          <div class="relative overflow-hidden rounded-xl border border-white/10 bg-white/[0.02] p-4 transition-all duration-300 hover:border-brand/40 hover:bg-brand/[0.02] group">
+            <div class="absolute -right-2 -bottom-2 text-[#65e4ad]/5 opacity-10 group-hover:opacity-25 group-hover:scale-110 transition-all duration-300 pointer-events-none">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-16 h-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </div>
+            <dt class="eyebrow flex items-center gap-1.5 text-white/50">
+              <span class="h-1.5 w-1.5 rounded-full bg-[#65e4ad]/60"></span>
+              Contributors
+            </dt>
+            <dd class="mt-2 text-3xl font-bold tracking-tight text-ink-900">
+              <span data-stat-counter data-stat-target={contributorsCount}>{contributorsCount}</span>
+            </dd>
+          </div>
+          <div class="relative overflow-hidden rounded-xl border border-white/10 bg-white/[0.02] p-4 transition-all duration-300 hover:border-brand/40 hover:bg-brand/[0.02] group">
+            <div class="absolute -right-2 -bottom-2 text-[#65e4ad]/5 opacity-10 group-hover:opacity-25 group-hover:scale-110 transition-all duration-300 pointer-events-none">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-16 h-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
+            <dt class="eyebrow flex items-center gap-1.5 text-white/50">
+              <span class="h-1.5 w-1.5 rounded-full bg-[#65e4ad]/30"></span>
+              Updated
+            </dt>
+            <dd class="mt-2 text-3xl font-bold tracking-tight text-ink-900">{lastUpdateLabel}</dd>
+          </div>
+        </dl>
       </div>
-      <div class="muted-panel">
-        <h2 class="text-base font-semibold text-ink-900">Foundation scope</h2>
-        <ul class="mt-4 space-y-3 text-sm leading-6 text-ink-700">
-          <li>Static Astro site with TypeScript, Tailwind CSS, Zod, and MDX support.</li>
-          <li>Repository content directories for prompts, rules, skills, roles, and collections.</li>
-          <li>GitLab configuration isolated behind public environment variables.</li>
-        </ul>
+
+      <div class="relative flex items-center justify-center -translate-x-4 md:-translate-x-8 lg:-translate-x-16">
+        <div class="absolute inset-0 -z-10 rounded-full bg-[#65e4ad]/10 blur-3xl animate-pulse-glow" aria-hidden="true"></div>
+        <img
+          class="h-80 w-80 md:h-96 md:w-96 lg:h-[28rem] lg:w-[28rem] object-contain drop-shadow-[0_10px_35px_rgba(101,228,173,0.15)] hover:drop-shadow-[0_15px_45px_rgba(101,228,173,0.3)] transition-all duration-500 hover:scale-105"
+          src={assetUrl('/mascott.png')}
+          alt="PromptHUB mascot"
+          width="448"
+          height="448"
+          loading="eager"
+        />
       </div>
     </div>
   </section>
+
+  {
+    potd && (
+      <section class="w-full border-b border-white/5 px-6 py-12 lg:px-8">
+        <div class="flex items-end justify-between gap-4">
+          <h2 class="text-base font-semibold uppercase tracking-[0.18em] text-white/55 flex items-center gap-2">
+            <span></span> Daily Prompt
+          </h2>
+          <a
+            class="text-xs font-semibold uppercase tracking-[0.16em] text-white/45 transition hover:text-[#65e4ad]"
+            href={withBase('/explore/?type=prompt')}
+          >
+            All prompts →
+          </a>
+        </div>
+
+        <article class="relative mt-5 overflow-hidden grid gap-6 rounded-xl border border-[#65e4ad]/30 bg-gradient-to-br from-[#65e4ad]/[0.09] via-white/[0.02] to-white/[0.01] p-6 shadow-[0_0_20px_rgba(101,228,173,0.08)] hover:shadow-[0_0_25px_rgba(101,228,173,0.15)] transition-all duration-300 md:grid-cols-[1fr_auto] md:items-center group">
+          <div class="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#65e4ad] to-transparent opacity-80"></div>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <Badge label="Prompt" variant="prompt" />
+              <Badge label={toLabel(potd.maturity)} tone="maturity" />
+            </div>
+            <h3 class="mt-3 text-xl font-bold text-ink-900">
+              <a class="transition-colors duration-200 hover:text-[#65e4ad]" href={withBase(`/items/${potd.id}/`)}>
+                {potd.title}
+              </a>
+            </h3>
+            <p class="mt-2 max-w-2xl text-sm leading-6 text-ink-700">{potd.summary}</p>
+          </div>
+          <a class="btn-primary justify-self-start md:justify-self-end shadow-[0_4px_12px_rgba(101,228,173,0.25)] hover:shadow-[0_4px_18px_rgba(101,228,173,0.4)] transition-all duration-300 group-hover:scale-105" href={withBase(`/items/${potd.id}/`)}>
+            Accept Quest →
+          </a>
+        </article>
+      </section>
+    )
+  }
+
+  {
+    recentlyAdded.length > 0 && (
+      <section class="w-full border-b border-white/5 px-6 py-12 lg:px-8">
+        <div class="flex items-end justify-between gap-4">
+          <h2 class="text-base font-semibold uppercase tracking-[0.18em] text-white/55">
+            Recently added
+          </h2>
+          <a
+            class="text-xs font-semibold uppercase tracking-[0.16em] text-white/45 transition hover:text-[#65e4ad]"
+            href={withBase('/explore/')}
+          >
+            See all →
+          </a>
+        </div>
+
+        <div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {recentlyAdded.map(({ item }) => (
+            <article class="relative rounded-xl border border-white/10 bg-white/[0.02] p-5 pr-12 transition-all duration-300 hover:-translate-y-1 hover:border-[#65e4ad]/30 hover:bg-[#65e4ad]/[0.02] hover:shadow-[0_12px_24px_-10px_rgba(101,228,173,0.15)] group">
+              <div class="flex flex-wrap gap-2">
+                <Badge label={toLabel(item.type)} variant={item.type} />
+                <Badge label={toLabel(item.maturity)} tone="maturity" />
+              </div>
+              <h3 class="mt-3 truncate text-sm font-bold text-ink-900">
+                <a class="transition hover:text-[#65e4ad]" href={withBase(`/items/${item.id}/`)}>
+                  {item.title}
+                </a>
+              </h3>
+              <p class="mt-2 line-clamp-2 text-xs leading-5 text-ink-700">{item.summary}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  {
+    trending.length > 0 && (
+      <section class="w-full border-b border-white/5 px-6 py-12 lg:px-8">
+        <div class="flex items-end justify-between gap-4">
+          <h2 class="text-base font-semibold uppercase tracking-[0.18em] text-white/55">
+            Trending this month
+          </h2>
+          <a
+            class="text-xs font-semibold uppercase tracking-[0.16em] text-white/45 transition hover:text-[#65e4ad]"
+            href={withBase('/activity/')}
+          >
+            See activity →
+          </a>
+        </div>
+        <p class="mt-2 text-xs text-white/45">Items with the most commits in the last 30 days.</p>
+
+        <div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {trending.map(({ item, count }) => (
+            <article class="relative rounded-xl border border-white/10 bg-white/[0.02] p-5 pr-12 transition-all duration-300 hover:-translate-y-1 hover:border-[#65e4ad]/30 hover:bg-[#65e4ad]/[0.02] hover:shadow-[0_12px_24px_-10px_rgba(101,228,173,0.15)] group">
+              <div class="flex flex-wrap gap-2">
+                <Badge label={toLabel(item.type)} variant={item.type} />
+                <span class="inline-flex items-center gap-1 rounded-md border border-[#65e4ad]/30 bg-[#65e4ad]/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#65e4ad]">
+                  {count} {count === 1 ? 'commit' : 'commits'}
+                </span>
+              </div>
+              <h3 class="mt-3 truncate text-sm font-bold text-ink-900">
+                <a class="transition hover:text-[#65e4ad]" href={withBase(`/items/${item.id}/`)}>
+                  {item.title}
+                </a>
+              </h3>
+              <p class="mt-2 line-clamp-2 text-xs leading-5 text-ink-700">{item.summary}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  {
+    featuredCollections.length > 0 && (
+      <section class="w-full border-b border-white/5 px-6 py-12 lg:px-8">
+        <div class="flex items-end justify-between gap-4">
+          <h2 class="text-base font-semibold uppercase tracking-[0.18em] text-white/55">
+            Browse by collection
+          </h2>
+          <a
+            class="text-xs font-semibold uppercase tracking-[0.16em] text-white/45 transition hover:text-[#65e4ad]"
+            href={withBase('/collections/')}
+          >
+            See all →
+          </a>
+        </div>
+
+        <div class="mt-6 grid gap-4 md:grid-cols-3">
+          {featuredCollections.map(({ collection, count }) => (
+            <div class="transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_12px_24px_-10px_rgba(101,228,173,0.15)] rounded-xl overflow-hidden">
+              <CollectionCard collection={collection} itemCount={count} />
+            </div>
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  {
+    topContributors.length > 0 && (
+      <section class="w-full border-b border-white/5 px-6 py-12 lg:px-8">
+        <div class="flex items-end justify-between gap-4">
+          <h2 class="text-base font-semibold uppercase tracking-[0.18em] text-white/55">
+            Leaderboard
+          </h2>
+          <a
+            class="text-xs font-semibold uppercase tracking-[0.16em] text-white/45 transition hover:text-[#65e4ad]"
+            href={withBase('/contributors/')}
+          >
+            See all →
+          </a>
+        </div>
+
+        <ul class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {topContributors.map(({ author, windowCount }, idx) => {
+            const rankBadges = ['🥇', '🥈', '🥉'];
+            const rankBadge = rankBadges[idx] || `${idx + 1}th`;
+            const rankColors = [
+              'border-amber-500/30 bg-amber-500/5 hover:border-amber-500/50 shadow-[0_4px_12px_rgba(245,158,11,0.05)]',
+              'border-slate-300/30 bg-slate-300/5 hover:border-slate-300/50 shadow-[0_4px_12px_rgba(203,213,225,0.05)]',
+              'border-amber-700/30 bg-amber-700/5 hover:border-amber-700/50 shadow-[0_4px_12px_rgba(180,83,9,0.05)]'
+            ];
+            const rankColor = rankColors[idx] || 'border-white/10 bg-white/[0.02] hover:border-white/20';
+
+            return (
+              <li class={`relative overflow-hidden flex items-center gap-4 rounded-xl border p-4 transition-all duration-300 hover:-translate-y-1 ${rankColor}`}>
+                {idx < 3 && (
+                  <div class="absolute -right-6 -top-6 text-7xl opacity-[0.03] pointer-events-none select-none font-black text-white">
+                    {idx === 0 ? '1' : idx === 1 ? '2' : '3'}
+                  </div>
+                )}
+                
+                <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/[0.04] text-lg font-bold">
+                  {rankBadge}
+                </div>
+
+                <div class="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-white/[0.055] text-sm font-semibold text-white/70">
+                  {author.avatarUrl ? (
+                    <img class="h-full w-full object-cover" src={author.avatarUrl} alt="" loading="lazy" />
+                  ) : (
+                    avatarText(author.username)
+                  )}
+                </div>
+
+                <div class="min-w-0 flex-1">
+                  <a
+                    class="font-semibold text-ink-900 underline-offset-4 transition hover:text-[#65e4ad] hover:underline block"
+                    href={withBase(`/authors/${author.username}/`)}
+                  >
+                    @{author.username}
+                  </a>
+                  <p class="mt-0.5 truncate text-xs text-white/55">{author.displayName}</p>
+                </div>
+
+                <div class="shrink-0 text-right">
+                  <span class="block text-sm font-bold text-white/75">
+                    {windowCount}
+                  </span>
+                  <span class="block text-[10px] font-bold uppercase tracking-wider text-white/45">
+                    {windowCount === 1 ? 'commit' : 'commits'}
+                  </span>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    )
+  }
 
   <section class="w-full px-6 py-12 lg:px-8">
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {
-        mainNavigation.map((item) => (
-          <a
-            class="catalog-card p-5 duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-emerald-500/10"
-            href={item.href}
-          >
-            <h2 class="text-lg font-semibold text-ink-900">{item.label}</h2>
-            <p class="mt-2 text-sm leading-6 text-ink-700">{item.description}</p>
-          </a>
-        ))
-      }
-    </div>
-  </section>
-
-  <section class="mt-20 w-full border-t border-white/5 px-6 pb-14 pt-10 lg:mt-24 lg:px-8">
-    <div class="grid gap-12 xl:grid-cols-[minmax(0,1.2fr)_minmax(22rem,0.8fr)]">
-      <section>
-        <div class="flex items-center justify-between gap-4">
-          <p class="text-xs font-medium uppercase tracking-[0.2em] text-white/40">Recently added</p>
-          <a class="text-xs font-semibold uppercase tracking-[0.16em] text-white/45 transition hover:text-[#65e4ad]" href="/explore/">View all</a>
-        </div>
-
-        <div class="mt-6 grid gap-3 md:grid-cols-2">
-          {
-            latestItems.map((item) => (
-              <article class="relative rounded-lg border border-white/10 bg-white/[0.02] p-4 pr-14 transition duration-200 hover:-translate-y-0.5 hover:border-white/15 hover:bg-white/[0.035] hover:shadow-lg hover:shadow-emerald-500/10">
-                <FavoriteButton itemId={item.id} label={`Toggle favorite for ${item.title}`} className="absolute right-3 top-3" />
-                <div class="flex min-w-0 items-center gap-3">
-                  <Badge label={toLabel(item.type)} variant={item.type} />
-                  <a class="truncate text-sm font-semibold text-ink-900 transition hover:text-[#65e4ad]" href={`/items/${item.id}/`}>
-                    {item.title}
-                  </a>
-                </div>
-                <p class="mt-2 truncate text-sm text-ink-700">{item.summary}</p>
-              </article>
-            ))
-          }
-        </div>
-      </section>
-
-      <section>
-        <p class="text-xs font-medium uppercase tracking-[0.2em] text-white/40">Recommended collections</p>
-
-        <div class="mt-6 space-y-3">
-          {
-            recommendedCollections.map((collection) => (
-              <article class="relative rounded-lg border border-white/10 bg-white/[0.02] p-4 pr-14 transition duration-200 hover:-translate-y-0.5 hover:border-white/15 hover:bg-white/[0.035] hover:shadow-lg hover:shadow-emerald-500/10">
-                <FavoriteButton itemId={collection.id} label={`Toggle favorite for ${collection.title}`} className="absolute right-3 top-3" />
-                <div class="flex min-w-0 items-center gap-3">
-                  <Badge label="Collection" variant="collection" />
-                  <a class="truncate text-sm font-semibold text-ink-900 transition hover:text-[#65e4ad]" href={`/collections/${collection.id}/`}>
-                    {collection.title}
-                  </a>
-                </div>
-                <p class="mt-2 truncate text-sm text-ink-700">{collection.summary}</p>
-              </article>
-            ))
-          }
-        </div>
-      </section>
+    <h2 class="text-base font-semibold uppercase tracking-[0.18em] text-white/55">Browse by</h2>
+    <div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {browseBy.map((tile) => (
+        <a
+          class="relative overflow-hidden rounded-xl border border-white/10 bg-white/[0.02] p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#65e4ad]/30 hover:bg-[#65e4ad]/[0.01] hover:shadow-[0_12px_24px_-10px_rgba(101,228,173,0.15)] group"
+          href={tile.href}
+        >
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <p class="eyebrow">{tile.count} {tile.count === 1 ? 'entry' : 'entries'}</p>
+              <h3 class="mt-3 text-lg font-bold text-ink-900 group-hover:text-[#65e4ad] transition-colors">{tile.label}</h3>
+            </div>
+            <div class="p-2.5 rounded-lg bg-[#65e4ad]/10 border border-[#65e4ad]/20 transition-all duration-300 group-hover:scale-110 group-hover:bg-[#65e4ad]/20" set:html={categoryIcons[tile.label]} />
+          </div>
+          <p class="mt-3 text-xs leading-5 text-ink-700">{tile.description}</p>
+        </a>
+      ))}
     </div>
   </section>
 </BaseLayout>
+
+<style is:global>
+  @keyframes float {
+    0%, 100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-10px);
+    }
+  }
+
+  .animate-float {
+    animation: float 6s ease-in-out infinite;
+  }
+
+  @keyframes pulseGlow {
+    0%, 100% {
+      opacity: 0.5;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.85;
+      transform: scale(1.05);
+    }
+  }
+
+  .animate-pulse-glow {
+    animation: pulseGlow 4s ease-in-out infinite;
+  }
+</style>
+
+<script>
+  const counters = document.querySelectorAll<HTMLElement>('[data-stat-counter]');
+  if (counters.length > 0) {
+    const animate = (element: HTMLElement) => {
+      const target = Number(element.dataset.statTarget ?? element.textContent ?? '0');
+      if (!Number.isFinite(target) || target <= 0) {
+        element.textContent = String(target);
+        return;
+      }
+      const duration = 900;
+      const start = performance.now();
+      const tick = (now: number) => {
+        const progress = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        element.textContent = String(Math.round(target * eased));
+        if (progress < 1) requestAnimationFrame(tick);
+      };
+      element.textContent = '0';
+      requestAnimationFrame(tick);
+    };
+
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              animate(entry.target as HTMLElement);
+              observer.unobserve(entry.target);
+            }
+          }
+        },
+        { threshold: 0.4 }
+      );
+      for (const counter of counters) observer.observe(counter);
+    } else {
+      for (const counter of counters) animate(counter);
+    }
+  }
+</script>

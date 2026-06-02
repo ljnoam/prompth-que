@@ -25,7 +25,6 @@ author: systems-enablement
 version: 0.2.0
 createdAt: 2026-05-22T00:00:00.000Z
 updatedAt: 2026-05-22T00:00:00.000Z
-visibility: internal
 relatedItems:
   - system-engineer-impact-analysis
   - polarion-requirement-quality-rule

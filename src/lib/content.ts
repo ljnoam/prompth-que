@@ -1,9 +1,11 @@
 import { getCollection as getAstroCollection } from 'astro:content';
+import { getExternalCachedBody } from './external';
 import type {
   CatalogCollection,
   CatalogContent,
   CatalogItem,
   CatalogRole,
+  ContentSource,
   ExploreItem,
   TaxonomyEntry
 } from '../types/content';
@@ -73,13 +75,21 @@ const collectionEntries = await getAstroCollection('collections');
 
 const entryByContentId = new Map<string, ContentEntry>();
 
+const resolveBody = (id: string, source: ContentSource | undefined, fallback: string): string => {
+  if (source?.type === 'external' && source.fetchAtBuild) {
+    const cached = getExternalCachedBody(id);
+    if (cached) return cached;
+  }
+  return fallback;
+};
+
 const assets = assetEntries.map((entry): CatalogItem => {
   entryByContentId.set(entry.data.id, entry);
 
   return {
     ...entry.data,
     contentKind: 'asset',
-    body: entry.body ?? '',
+    body: resolveBody(entry.data.id, entry.data.source, entry.body ?? ''),
     sourcePath: createSourcePath(entry.collection, entry.id),
     slug: entry.id,
     roleIds: normalizeValues(entry.data.roles),

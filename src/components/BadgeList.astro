@@ -1,0 +1,41 @@
+---
+import { badgeRegistry, type BadgeId } from '@lib/badges';
+
+interface Props {
+  badges?: string[];
+  size?: 'sm' | 'md';
+}
+
+const { badges = [], size = 'sm' } = Astro.props;
+const validBadges = badges.filter((badge): badge is BadgeId => badge in badgeRegistry);
+
+const toneClasses = {
+  mint: 'border-brand/25 bg-brand-muted text-brand',
+  violet: 'border-violet-300/20 bg-violet-300/10 text-violet-200',
+  amber: 'border-amber-300/20 bg-amber-300/10 text-amber-200',
+  slate: 'border-white/10 bg-white/[0.055] text-white/70'
+};
+---
+
+{
+  validBadges.length > 0 && (
+    <div class="inline-flex flex-wrap items-center gap-1.5" aria-label="Contributor badges">
+      {validBadges.map((badgeId) => {
+        const badge = badgeRegistry[badgeId];
+        return (
+          <span
+            class:list={[
+              'inline-flex items-center rounded-md border font-semibold',
+              size === 'md' ? 'px-3 py-1.5 text-sm' : 'px-2 py-0.5 text-[11px]',
+              toneClasses[badge.tone]
+            ]}
+            title={badge.description}
+          >
+            {badge.icon && <span class="mr-1" aria-hidden="true">{badge.icon}</span>}
+            {badge.label}
+          </span>
+        );
+      })}
+    </div>
+  )
+}

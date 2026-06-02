@@ -1,31 +1,26 @@
 ---
 import { isGitLabAuthConfigured } from '@lib/config';
-import { getAllExploreItems, getAllTools } from '@lib/content';
+import { getAllTools } from '@lib/content';
 import { mainNavigation } from '@lib/navigation';
+import { assetUrl, stripBase, withBase } from '@lib/url';
 
-const currentPath = Astro.url.pathname;
+const currentPath = stripBase(Astro.url.pathname);
 const configured = isGitLabAuthConfigured();
 const primaryLabels = new Set(['Explore', 'Collections', 'Contribute']);
 const primaryNavigation = mainNavigation.filter((item) => primaryLabels.has(item.label));
 const browseNavigation = mainNavigation.filter((item) => !primaryLabels.has(item.label));
 const typeShortcuts = [
-  { label: 'Prompts', href: '/explore/?type=prompt' },
-  { label: 'Rules', href: '/explore/?type=rule' },
-  { label: 'Skills', href: '/explore/?type=skill' }
+  { label: 'Prompts', href: withBase('/explore/?type=prompt') },
+  { label: 'Rules', href: withBase('/explore/?type=rule') },
+  { label: 'Skills', href: withBase('/explore/?type=skill') }
 ];
 const toolShortcuts = getAllTools()
   .filter((tool) => ['codex', 'gitlab'].includes(tool.id))
   .slice(0, 3)
-  .map((tool) => ({ label: tool.label, href: `/explore/?tool=${tool.id}` }));
-const favoriteRecords = getAllExploreItems().map((item) => ({
-  id: item.id,
-  title: item.title,
-  type: item.type,
-  href: `/items/${item.id}/`
-}));
+  .map((tool) => ({ label: tool.label, href: withBase(`/explore/?tool=${tool.id}`) }));
 
 const isActive = (href: string): boolean => {
-  const path = href.split('?')[0];
+  const path = stripBase(href.split('?')[0] ?? '/');
   return currentPath === path || (path !== '/' && currentPath.startsWith(path));
 };
 ---
@@ -33,10 +28,10 @@ const isActive = (href: string): boolean => {
 <aside class="z-50 border-b border-white/10 bg-[#1c1c1c]/95 shadow-sm backdrop-blur lg:fixed lg:inset-y-0 lg:left-0 lg:w-72 lg:border-b-0 lg:border-r">
   <div class="flex min-h-full flex-col gap-6 px-4 py-5 lg:h-screen">
     <div class="space-y-4">
-      <a href="/" class="block rounded-md py-1 transition hover:bg-white/[0.03]" aria-label="PromptHUB home">
+      <a href={withBase('/')} class="block rounded-md py-1 transition hover:bg-white/[0.03]" aria-label="PromptHUB home">
         <img
           class="h-24 w-full object-contain object-left"
-          src="/logo.png"
+          src={assetUrl('/logo.png')}
           alt="PromptHUB by Thales"
           loading="eager"
         />
@@ -129,18 +124,6 @@ const isActive = (href: string): boolean => {
         </div>
       </div>
 
-      <div>
-        <div class="flex items-center justify-between px-2">
-          <p class="eyebrow">Mes Favoris</p>
-          <span class="text-[11px] font-medium text-white/35" data-favorites-count></span>
-        </div>
-        <div class="mt-2 rounded-md border border-white/10 bg-white/[0.025] p-2">
-          <div class="grid gap-1" data-sidebar-favorites-list></div>
-          <p class="px-2 py-2 text-xs leading-5 text-white/45" data-sidebar-favorites-empty>
-            No favorites saved yet.
-          </p>
-        </div>
-      </div>
     </nav>
 
     <div class="space-y-3 border-t border-white/10 pt-4" data-sidebar-gitlab>
@@ -165,121 +148,8 @@ const isActive = (href: string): boolean => {
   </div>
 </aside>
 
-<script is:inline type="application/json" id="sidebar-favorite-records" set:html={JSON.stringify(favoriteRecords)} />
 <script>
   import { getCurrentUser, getGitLabOAuthConfig, loginWithGitLab, logout } from '../lib/gitlabAuth';
-
-  interface FavoriteRecord {
-    id: string;
-    title: string;
-    type: string;
-    href: string;
-  }
-
-  const favoriteStorageKey = 'promptHub:favorites';
-  const favoriteRecordsElement = document.querySelector<HTMLScriptElement>('#sidebar-favorite-records');
-  const favoriteRecords = JSON.parse(favoriteRecordsElement?.textContent ?? '[]') as FavoriteRecord[];
-  const favoriteRecordById = new Map(favoriteRecords.map((record) => [record.id, record]));
-
-  const readFavorites = (): string[] => {
-    try {
-      const parsed = JSON.parse(window.localStorage.getItem(favoriteStorageKey) ?? '[]');
-      return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : [];
-    } catch {
-      return [];
-    }
-  };
-
-  const writeFavorites = (ids: string[]): void => {
-    try {
-      window.localStorage.setItem(favoriteStorageKey, JSON.stringify([...new Set(ids)]));
-      window.dispatchEvent(new CustomEvent('favorites-changed'));
-    } catch {
-      renderFavoriteButtons([]);
-    }
-  };
-
-  const renderFavoriteButtons = (favoriteIds: string[]): void => {
-    const favoriteSet = new Set(favoriteIds);
-
-    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-favorite-button]')) {
-      const id = button.dataset.favoriteId ?? '';
-      const isFavorite = favoriteSet.has(id);
-      button.setAttribute('aria-pressed', String(isFavorite));
-      button.setAttribute('aria-label', isFavorite ? 'Remove from favorites' : 'Add to favorites');
-      button.querySelector('path')?.setAttribute('fill', isFavorite ? 'currentColor' : 'none');
-    }
-  };
-
-  const renderSidebarFavorites = (): void => {
-    const favoriteIds = readFavorites().filter((id) => favoriteRecordById.has(id));
-    const list = document.querySelector<HTMLElement>('[data-sidebar-favorites-list]');
-    const empty = document.querySelector<HTMLElement>('[data-sidebar-favorites-empty]');
-    const count = document.querySelector<HTMLElement>('[data-favorites-count]');
-
-    renderFavoriteButtons(favoriteIds);
-
-    if (count) {
-      count.textContent = favoriteIds.length > 0 ? String(favoriteIds.length) : '';
-    }
-
-    if (!list || !empty) {
-      return;
-    }
-
-    list.textContent = '';
-    empty.hidden = favoriteIds.length > 0;
-
-    for (const id of favoriteIds.slice(0, 5)) {
-      const record = favoriteRecordById.get(id);
-
-      if (!record) {
-        continue;
-      }
-
-      const link = document.createElement('a');
-      link.className = 'rounded px-2 py-1.5 text-sm text-white/75 transition hover:bg-white/[0.05] hover:text-white';
-      link.href = record.href;
-      link.textContent = record.title;
-      list.append(link);
-    }
-  };
-
-  document.addEventListener('click', (event) => {
-    const target = event.target;
-
-    if (!(target instanceof Element)) {
-      return;
-    }
-
-    const button = target.closest<HTMLButtonElement>('[data-favorite-button]');
-
-    if (!button) {
-      return;
-    }
-
-    event.preventDefault();
-    event.stopPropagation();
-
-    const id = button.dataset.favoriteId;
-
-    if (!id) {
-      return;
-    }
-
-    const favoriteIds = readFavorites();
-    const next = favoriteIds.includes(id) ? favoriteIds.filter((favoriteId) => favoriteId !== id) : [id, ...favoriteIds];
-    writeFavorites(next);
-  });
-
-  window.addEventListener('favorites-changed', renderSidebarFavorites);
-  document.addEventListener('DOMContentLoaded', renderSidebarFavorites);
-  document.addEventListener('astro:page-load', renderSidebarFavorites);
-  window.addEventListener('storage', (event) => {
-    if (event.key === favoriteStorageKey) {
-      renderSidebarFavorites();
-    }
-  });
 
   const updateSidebarGitLab = async (): Promise<void> => {
     const configured = Boolean(getGitLabOAuthConfig());
@@ -407,6 +277,4 @@ const isActive = (href: string): boolean => {
       message.textContent = error instanceof Error ? error.message : 'GitLab status unavailable';
     }
   });
-
-  renderSidebarFavorites();
 </script>

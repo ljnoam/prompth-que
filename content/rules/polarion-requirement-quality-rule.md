@@ -23,7 +23,6 @@ author: systems-enablement
 version: 1.1.0
 createdAt: 2026-05-22T00:00:00.000Z
 updatedAt: 2026-05-22T00:00:00.000Z
-visibility: internal
 relatedItems:
   - product-owner-story-refinement
   - system-engineer-impact-analysis
